@@ -55,7 +55,7 @@ export default function SettingsPage() {
     setSaving(true)
 
     const { error: authError } = await authClient.updateUser({
-      name: displayName,
+      name: displayName.trim(),
     })
 
     if (authError) {
@@ -85,11 +85,11 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <PageHeader title={t("Settings")} description={t("Manage your account")} />
 
       <Card>
-        <form onSubmit={handleUpdateProfile}>
+        <form className="flex flex-col gap-5" onSubmit={handleUpdateProfile}>
           <CardHeader>
             <CardTitle>{t("Profile")}</CardTitle>
             <CardDescription>{t("Update your personal information.")}</CardDescription>
@@ -97,7 +97,7 @@ export default function SettingsPage() {
           <CardContent className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <Label htmlFor="settings-email">{t("Email")}</Label>
-              <Input id="settings-email" value={email} disabled />
+              <Input id="settings-email" value={email} readOnly className="bg-muted text-muted-foreground" />
               <p className="text-xs text-muted-foreground">
                 {t("Email cannot be changed here.")}
               </p>
@@ -105,7 +105,7 @@ export default function SettingsPage() {
             <div className="flex flex-col gap-2">
               <Label htmlFor="settings-display-name">{t("Display name")}</Label>
               <Input
-                id="settings-display-name"
+                id="settings-display-name" required maxLength={100}
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder={t("Your display name")}
@@ -113,7 +113,7 @@ export default function SettingsPage() {
             </div>
           </CardContent>
           <CardFooter>
-            <Button type="submit" disabled={saving}>
+            <Button type="submit" disabled={saving || !displayName.trim()}>
               {saving ? t("Saving...") : t("Save changes")}
             </Button>
           </CardFooter>
@@ -129,7 +129,7 @@ export default function SettingsPage() {
           <div className="flex flex-col gap-2">
             <Label htmlFor="theme-select">{t("Theme")}</Label>
             <Select value={theme} onValueChange={setTheme}>
-              <SelectTrigger id="theme-select" className="w-48">
+              <SelectTrigger id="theme-select" className="w-full sm:w-56">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -10,20 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import {
-  useReactTable,
-  getCoreRowModel,
-  flexRender,
-  type ColumnDef,
-} from "@tanstack/react-table"
+import { DataTable } from "@/components/data-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import { Plus, Gauge } from "lucide-react"
 import type { Consumer } from "@/lib/types"
 import { EmptyHouseholdState } from "@/components/empty-household-state"
@@ -44,7 +32,7 @@ function getColumns(t: (source: string) => string): ColumnDef<Consumer>[] {
     ),
   },
   {
-    accessorKey: "type",
+    id: "type", accessorFn: row => t(row.type),
     header: t("Type"),
     cell: ({ row }) => (
       <Badge variant="secondary" className="capitalize">
@@ -69,7 +57,7 @@ function getColumns(t: (source: string) => string): ColumnDef<Consumer>[] {
     ),
   },
   {
-    accessorKey: "is_active",
+    id: "status", accessorFn: row => t(row.is_active ? "Active" : "Inactive"),
     header: t("Status"),
     cell: ({ row }) => (
       <Badge variant={row.original.is_active ? "default" : "outline"}>
@@ -105,11 +93,6 @@ export default function ConsumersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeHousehold])
 
-  const table = useReactTable({
-    data: consumers,
-    columns: getColumns(t),
-    getCoreRowModel: getCoreRowModel(),
-  })
 
   if (householdLoading || loading) {
     return (
@@ -154,41 +137,10 @@ export default function ConsumersPage() {
           </CardContent>
         </Card>
       ) : (
-        <Card>
+        <Card className="overflow-hidden py-0">
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableHead key={header.id}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext()
-                              )}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableHeader>
-                <TableBody>
-                  {table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext()
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable data={consumers} columns={getColumns(t)} label={t("Consumers")} />
             </div>
           </CardContent>
         </Card>

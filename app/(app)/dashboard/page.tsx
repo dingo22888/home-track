@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useHousehold } from "@/lib/household-context"
 import * as api from "@/lib/actions"
 import { PageHeader } from "@/components/page-header"
+import { QuickReading } from "@/components/quick-reading"
 import { DashboardCards } from "@/components/dashboard-cards"
 import { LatestReadingsTable } from "@/components/latest-readings-table"
 import { ConsumptionChart, getConsumptionPoints } from "@/components/consumption-chart"
@@ -20,6 +21,7 @@ export default function DashboardPage() {
     (Reading & { consumer: Consumer })[]
   >([])
   const [readingsByConsumer, setReadingsByConsumer] = useState<Record<string, Reading[]>>({})
+  const [revision, setRevision] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -39,7 +41,6 @@ export default function DashboardPage() {
       setConsumers(consumersData || [])
       const readingsById: Record<string, Reading[]> = {}
 
-      // Fetch latest reading per consumer using distinct on
       if (consumersData && consumersData.length > 0) {
         const consumerIds = consumersData.map((c) => c.id)
         const readingsData = await api.readings(consumerIds)
@@ -68,7 +69,7 @@ export default function DashboardPage() {
     }
 
     fetchData()
-  }, [activeHousehold])
+  }, [activeHousehold, revision])
 
   if (householdLoading || loading) {
     return (
@@ -93,6 +94,7 @@ export default function DashboardPage() {
       <PageHeader
         title={t("Dashboard")}
         description={activeHousehold.name}
+        actions={<QuickReading consumers={consumers} onSuccess={() => setRevision(n => n+1)} />}
       />
       <DashboardCards
         consumerCount={consumers.length}
@@ -104,11 +106,12 @@ export default function DashboardPage() {
             <h2 id="consumption-overview" className="text-lg font-semibold">{t("Consumption overview")}</h2>
             <p className="text-sm text-muted-foreground">{t("Recent usage for each consumer.")}</p>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
             {consumers.map((consumer) => (
               <ConsumptionChart
                 key={consumer.id}
                 title={consumer.name}
+                href={`/consumers/${consumer.id}`}
                 unit={consumer.unit}
                 compact
                 data={getConsumptionPoints(readingsByConsumer[consumer.id] || [], "month")}

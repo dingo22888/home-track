@@ -23,7 +23,7 @@ export function Invitations() {
       <CardDescription>{de ? "Eingeladene wählen ihre E-Mail-Adresse selbst und erstellen einen eigenen Haushalt. Dein Haushalt bleibt privat. Jeder Link gilt sieben Tage und kann einmal verwendet werden." : "Invitees choose their own email address and create a private household. Yours stays private. Each link works once within seven days."}</CardDescription>
     </CardHeader>
     <CardContent className="space-y-4">
-      <form className="flex flex-wrap gap-2" onSubmit={async e=>{
+      <form className="flex flex-col items-start gap-4" onSubmit={async e=>{
         e.preventDefault()
         setBusy(true)
         setLink("")
@@ -34,10 +34,13 @@ export function Invitations() {
           setList(await activeInvites())
         } finally { setBusy(false) }
       }}>
-        <Input maxLength={100} placeholder={de ? "Name zur Zuordnung, z. B. Andy" : "Label, e.g. Andy"} aria-label="Name" required value={label} onChange={e=>{setLabel(e.target.value); setLink("")}} />
-        <Button disabled={busy}>{de ? "Einladungslink erstellen" : "Create invitation link"}</Button>
+        <div className="grid w-full gap-2">
+        <label htmlFor="invite-label" className="text-sm font-medium">{de?"Name zur Zuordnung":"Invitation label"}</label>
+        <Input id="invite-label" maxLength={100} placeholder={de ? "z. B. Andy" : "e.g. Andy"} required value={label} onChange={e=>{setLabel(e.target.value); setLink("")}} />
+        </div>
+        <Button disabled={busy || !label.trim()}>{de ? "Einladungslink erstellen" : "Create invitation link"}</Button>
       </form>
-      {link && <div className="space-y-2">
+      {link && <div className="space-y-4 rounded-lg bg-muted p-4">
         <p className="text-sm">{de ? "Teile den Link privat mit" : "Share privately with"} {label}</p>
         <Input readOnly value={link} onFocus={e=>e.target.select()} aria-label="Link" />
         <Button variant="outline" onClick={async()=>{await navigator.clipboard.writeText(link);toast.success(de?"Kopiert":"Copied")}}>{de ? "Link kopieren" : "Copy link"}</Button>

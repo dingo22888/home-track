@@ -1,20 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import {
-  useReactTable,
-  getCoreRowModel,
-  flexRender,
-  type ColumnDef,
-} from "@tanstack/react-table"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import type { ColumnDef } from "@tanstack/react-table"
+import { DataTable } from "@/components/data-table"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import type { Consumer, Reading } from "@/lib/types"
@@ -39,7 +27,7 @@ export function LatestReadingsTable({ readings }: LatestReadingsTableProps) {
       ),
     },
     {
-      accessorKey: "consumer.type",
+      id: "type", accessorFn: row => t(row.consumer.type),
       header: t("Type"),
       cell: ({ row }) => <Badge variant="secondary">{t(row.original.consumer.type)}</Badge>,
     },
@@ -54,11 +42,6 @@ export function LatestReadingsTable({ readings }: LatestReadingsTableProps) {
       cell: ({ row }) => formatDate(row.original.reading_date),
     },
   ]
-  const table = useReactTable({
-    data: readings,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  })
 
   return (
     <Card>
@@ -72,38 +55,7 @@ export function LatestReadingsTable({ readings }: LatestReadingsTableProps) {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableHead key={header.id}>
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(
-                              header.column.columnDef.header,
-                              header.getContext()
-                            )}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {table.getRowModel().rows.map((row) => (
-                  <TableRow key={row.id}>
-                    {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <DataTable data={readings} columns={columns} label={t("Latest Readings")} newest />
           </div>
         )}
       </CardContent>

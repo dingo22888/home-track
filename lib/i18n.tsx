@@ -30,6 +30,7 @@ const de: Record<string, string> = {
   Consumers: "Verbraucher",
   Readings: "Ablesungen",
   Navigation: "Navigation",
+  "At least one meter reading": "Mindestens ein erfasster Wert",
   Dashboard: "Übersicht",
   "Loading...": "Wird geladen …",
   "No households": "Keine Haushalte",

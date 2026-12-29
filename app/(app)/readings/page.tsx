@@ -4,18 +4,12 @@ import {useEffect, useState, useCallback, useMemo} from "react"
 import Link from "next/link"
 import { useHousehold } from "@/lib/household-context"
 import * as api from "@/lib/actions"
+import { QuickReading } from "@/components/quick-reading"
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
+import { DataTable } from "@/components/data-table"
 import {
   Select,
   SelectContent,
@@ -23,12 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  useReactTable,
-  getCoreRowModel,
-  flexRender,
-  type ColumnDef,
-} from "@tanstack/react-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import { ClipboardList } from "lucide-react"
 import type { Consumer, Reading } from "@/lib/types"
 import { EmptyHouseholdState } from "@/components/empty-household-state"
@@ -60,7 +49,7 @@ export default function ReadingsPage() {
 
     if (consumersData && consumersData.length > 0) {
       const consumerIds = consumersData.map((c) => c.id)
-      const readingsData = await api.readings(consumerIds, true)
+      const readingsData = await api.readings(consumerIds)
       setReadings((readingsData as ReadingWithConsumer[]) || [])
     } else {
       setReadings([])
@@ -70,6 +59,7 @@ export default function ReadingsPage() {
   }, [activeHousehold])
 
   useEffect(() => {
+    setSelectedConsumerId("all")
     fetchData()
   }, [fetchData])
 
@@ -98,7 +88,7 @@ export default function ReadingsPage() {
       ),
     },
     {
-      accessorKey: "consumer.type",
+      id: "type", accessorFn: row => t(row.consumer.type),
       header: t("Type"),
       cell: ({ row }) => (
         <Badge variant="secondary" className="capitalize">
@@ -119,18 +109,13 @@ export default function ReadingsPage() {
       accessorKey: "notes",
       header: t("Notes"),
       cell: ({ row }) => (
-        <span className="text-muted-foreground">
+        <span className="block min-w-32 max-w-80 whitespace-normal break-words text-muted-foreground">
           {row.original.notes || "-"}
         </span>
       ),
     },
   ]
 
-  const table = useReactTable({
-    data: filteredReadings,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  })
 
   if (householdLoading || loading) {
     return (
@@ -151,8 +136,9 @@ export default function ReadingsPage() {
         title={t("Readings")}
         description={t("All readings for {name}", { name: activeHousehold.name })}
         actions={
+          <>
           <Select value={selectedConsumerId} onValueChange={setSelectedConsumerId}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger aria-label={t("Filter by consumer")} className="w-full sm:w-48">
               <SelectValue placeholder={t("Filter by consumer")} />
             </SelectTrigger>
             <SelectContent>
@@ -164,6 +150,8 @@ export default function ReadingsPage() {
               ))}
             </SelectContent>
           </Select>
+          <QuickReading consumers={consumers.filter(c=>c.is_active)} onSuccess={fetchData} />
+          </>
         }
       />
 
@@ -180,41 +168,10 @@ export default function ReadingsPage() {
           </CardContent>
         </Card>
       ) : (
-        <Card>
+        <Card className="overflow-hidden py-0">
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableHead key={header.id}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext()
-                              )}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableHeader>
-                <TableBody>
-                  {table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext()
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable data={filteredReadings} columns={columns} label={t("Readings")} newest />
             </div>
           </CardContent>
         </Card>

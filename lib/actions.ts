@@ -37,7 +37,7 @@ export async function consumer(key: string) {
     WHERE m.user_id=${id} AND c.id=${key}`))[0] ?? null
 }
 
-export async function readings(keys: string[], recent = false) {
+export async function readings(keys: string[]) {
   const id = await identity()
   const ids = z.array(z.uuid()).parse(keys)
   if (!ids.length) return []
@@ -47,7 +47,7 @@ export async function readings(keys: string[], recent = false) {
     FROM hometrack.readings r JOIN hometrack.consumers c ON c.id=r.consumer_id
     JOIN hometrack.memberships m USING(household_id)
     WHERE m.user_id=${id} AND r.consumer_id IN (${sql.join(ids.map(k=>sql`${k}::uuid`),sql`,`)})
-    ORDER BY r.reading_date DESC,r.created_at DESC ${recent ? sql`LIMIT 100` : sql``}`))
+    ORDER BY r.reading_date DESC,r.created_at DESC`))
 }
 
 const failure = { data: null, error: { message: "Speichern fehlgeschlagen / Could not save" } }

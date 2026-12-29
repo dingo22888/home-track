@@ -10,20 +10,8 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
-import {
-  useReactTable,
-  getCoreRowModel,
-  flexRender,
-  type ColumnDef,
-} from "@tanstack/react-table"
+import { DataTable } from "@/components/data-table"
+import type { ColumnDef } from "@tanstack/react-table"
 import { Plus, ArrowLeft } from "lucide-react"
 import type { Consumer, Reading } from "@/lib/types"
 import { ConsumptionChart } from "@/components/consumption-chart"
@@ -72,9 +60,10 @@ export default function ConsumerDetailPage() {
     },
     {
       id: "consumption",
+      accessorFn: (r, i) => readings[i+1] ? r.value - readings[i+1].value : undefined,
       header: t("Consumption"),
       cell: ({ row }) => {
-        const idx = readings.indexOf(row.original)
+        const idx = row.index
         if (idx < readings.length - 1) {
           const prev = readings[idx + 1]
           const delta = row.original.value - prev.value
@@ -92,18 +81,13 @@ export default function ConsumerDetailPage() {
       accessorKey: "notes",
       header: t("Notes"),
       cell: ({ row }) => (
-        <span className="text-muted-foreground">
+        <span className="block min-w-32 max-w-80 whitespace-normal break-words text-muted-foreground">
           {row.original.notes || "-"}
         </span>
       ),
     },
   ]
 
-  const table = useReactTable({
-    data: readings,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  })
 
   if (loading) {
     return (
@@ -131,7 +115,7 @@ export default function ConsumerDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-2">
+      <div className="flex items-start gap-2 sm:items-center">
         <Button asChild variant="ghost" size="icon">
           <Link href="/consumers">
             <ArrowLeft className="h-4 w-4" />
@@ -150,7 +134,7 @@ export default function ConsumerDetailPage() {
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 [&>div]:gap-1 [&>div]:py-4 [&>div:last-child]:col-span-2 lg:[&>div:last-child]:col-span-1">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">{t("Type")}</CardTitle>
@@ -196,38 +180,7 @@ export default function ConsumerDetailPage() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  {table.getHeaderGroups().map((headerGroup) => (
-                    <TableRow key={headerGroup.id}>
-                      {headerGroup.headers.map((header) => (
-                        <TableHead key={header.id}>
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(
-                                header.column.columnDef.header,
-                                header.getContext()
-                              )}
-                        </TableHead>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableHeader>
-                <TableBody>
-                  {table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id}>
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext()
-                          )}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+              <DataTable data={readings} columns={columns} label={t("Readings")} newest />
             </div>
           )}
         </CardContent>

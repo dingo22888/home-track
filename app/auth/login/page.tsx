@@ -1,5 +1,7 @@
 "use client"
 
+import { Brand } from "@/components/brand"
+
 import { useState } from "react"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
@@ -57,10 +59,10 @@ export default function LoginPage() {
     } catch {setError(true)} finally {setBusy(false)}
   }
 
-  return <main className="flex min-h-screen items-center justify-center p-4">
+  return <main className="flex min-h-dvh items-center justify-center p-4">
     <Card className="w-full max-w-sm">
       <CardHeader className="text-center">
-        <CardTitle className="text-2xl font-bold tracking-tight">HomeTrack</CardTitle>
+        <CardTitle className="text-2xl font-bold tracking-tight"><Brand /></CardTitle>
         <CardDescription>{sent
           ? de ? "Gib den sechsstelligen Code aus deiner E-Mail ein." : "Enter the six-digit code from your email."
           : reset ? de ? "Wir senden dir einen Code, mit dem du ein neues Passwort festlegen kannst." : "We'll email you a code to set a new password."
