@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useI18n } from "@/lib/i18n"
-import { acceptInvite } from "@/lib/invitations"
+import { acceptInvite, requestCode } from "@/lib/invitations"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -13,11 +13,14 @@ export default function InvitePage() {
   const de = language==="de"
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState(false)
+  const [sent,setSent] = useState("")
   return <main className="flex min-h-screen items-center justify-center p-4">
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle>HomeTrack</CardTitle>
-        <CardDescription>{de ? "Nimm deine Einladung mit der eingeladenen E-Mail-Adresse an. Danach kannst du deinen eigenen Haushalt anlegen." : "Use your invited email address to join and set up your own household."}</CardDescription>
+        <CardTitle>{de ? "Willkommen bei HomeTrack" : "Welcome to HomeTrack"}</CardTitle>
+        <CardDescription>{sent
+          ? de ? "Gib den Code aus der E-Mail ein und wähle dein Passwort." : "Enter your email code and choose a password."
+          : de ? "Wähle deine E-Mail-Adresse für deinen eigenen Haushalt. Wir schicken dir einen Bestätigungscode." : "Choose the email for your private household. We'll send you a verification code."}</CardDescription>
       </CardHeader>
       <CardContent>
         <form className="space-y-4" onSubmit={async e=>{
@@ -25,20 +28,31 @@ export default function InvitePage() {
           const data = new FormData(e.currentTarget)
           const email = String(data.get("email")).trim().toLowerCase()
           const password = String(data.get("password"))
+          const token = location.hash.slice(1)
           setBusy(true)
+          setError(false)
           try {
-            const ok = await acceptInvite({email,password,name:data.get("name"),token:location.hash.slice(1)})
+            if (!sent) {
+              if (await requestCode({token,email})) setSent(email)
+              else setError(true)
+              return
+            }
+            const ok = await acceptInvite({email:sent,password,name:data.get("name"),token,otp:data.get("otp")})
             if (!ok) {setError(true);return}
             history.replaceState(null,"","/invite")
-            const result = await authClient.signIn.email({email,password})
+            const result = await authClient.signIn.email({email:sent,password})
             location.replace(result.error ? "/auth/login" : "/households")
-          } finally {setBusy(false)}
+          } catch {setError(true)} finally {setBusy(false)}
         }}>
-          <label className="block">Name<Input name="name" required maxLength={100} autoComplete="name" /></label>
-          <label className="block">E-Mail<Input name="email" type="email" required autoComplete="email" /></label>
-          <label className="block">{de?"Passwort (mindestens 8 Zeichen)":"Password (8 characters minimum)"}<Input type="password" name="password" required minLength={8} maxLength={128} autoComplete="new-password" /></label>
-          {error && <p role="alert" className="text-sm text-destructive">{de?"Prüfe deine E-Mail-Adresse. Der Link könnte abgelaufen oder bereits verwendet sein.":"Check the email address. This link may have expired or already been used."}</p>}
-          <Button className="w-full" disabled={busy}>{de?"Einladung annehmen":"Accept invitation"}</Button>
+          <label className="block">E-Mail<Input name="email" type="email" required readOnly={!!sent} autoComplete="email" /></label>
+          {sent && <>
+            <label className="block">{de?"Bestätigungscode":"Verification code"}<Input inputMode="numeric" name="otp" required pattern="[0-9]{6}" autoComplete="one-time-code" /></label>
+            <label className="block">Name<Input name="name" required maxLength={100} autoComplete="name" /></label>
+            <label className="block">{de?"Passwort (mindestens 8 Zeichen)":"Password (8 characters minimum)"}<Input type="password" name="password" required minLength={8} maxLength={128} autoComplete="new-password" /></label>
+          </>}
+          {error && <p role="alert" className="text-sm text-destructive">{de?"Prüfe Link, Adresse und Code. Warte vor einer neuen Code-Anfrage mindestens eine Minute.":"Check the link, address and code. Wait at least a minute before requesting another code."}</p>}
+          <Button className="w-full" disabled={busy}>{sent ? de?"Einladung annehmen":"Accept invitation" : de?"Code anfordern":"Send code"}</Button>
+          {sent && <Button variant="link" type="button" disabled={busy} onClick={()=>{setSent("");setError(false)}}>{de?"Adresse ändern oder neuen Code anfordern":"Change email or request a new code"}</Button>}
         </form>
       </CardContent>
     </Card>
