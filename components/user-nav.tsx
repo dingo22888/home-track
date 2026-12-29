@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Check, Languages, LogOut, User } from "lucide-react"
 import { useI18n, type Language } from "@/lib/i18n"
+import { useSidebar } from "@/components/ui/sidebar"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,6 +20,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 export function UserNav() {
   const [email, setEmail] = useState<string | null>(null)
   const [displayName, setDisplayName] = useState<string | null>(null)
+  const { setOpenMobile } = useSidebar()
   const router = useRouter()
   const { language, setLanguage, t } = useI18n()
 
@@ -54,7 +56,7 @@ export function UserNav() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="w-full justify-start gap-2 px-2">
           <Avatar className="h-7 w-7">
-            <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+            <AvatarFallback className="bg-accent text-xs font-semibold text-primary">{initials}</AvatarFallback>
           </Avatar>
           <span className="truncate text-sm">
             {displayName || email || t("User")}
@@ -65,11 +67,11 @@ export function UserNav() {
         <DropdownMenuLabel>
           <p className="text-sm font-medium">{displayName || t("User")}</p>
           {email && (
-            <p className="text-xs text-muted-foreground">{email}</p>
+            <p className="break-all text-xs text-muted-foreground">{email}</p>
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={() => router.push("/settings")}>
+        <DropdownMenuItem onClick={() => {setOpenMobile(false); router.push("/settings")}}>
           <User className="mr-2 h-4 w-4" />
           {t("Settings")}
         </DropdownMenuItem>

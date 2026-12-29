@@ -156,6 +156,15 @@ export default function HouseholdsPage() {
           {households.map((h) => (
             <Card
               key={h.id}
+              role="button"
+              tabIndex={0}
+              aria-pressed={activeHousehold?.id === h.id}
+              onKeyDown={event=>{
+                if(event.key==="Enter" || event.key===" ") {
+                  event.preventDefault()
+                  setActiveHouseholdId(h.id)
+                }
+              }}
               className={`cursor-pointer transition-colors hover:bg-accent/50 ${
                 activeHousehold?.id === h.id
                   ? "border-primary ring-1 ring-primary"
@@ -164,8 +173,8 @@ export default function HouseholdsPage() {
               onClick={() => setActiveHouseholdId(h.id)}
             >
               <CardHeader className="pb-2">
-                <div className="flex items-start justify-between">
-                  <CardTitle className="text-base">{h.name}</CardTitle>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <CardTitle className="break-all text-base">{h.name}</CardTitle>
                   <Badge variant="outline" className="capitalize">
                     {t(getRoleForHousehold(h.id))}
                   </Badge>

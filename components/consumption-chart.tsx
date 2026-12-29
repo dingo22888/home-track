@@ -1,5 +1,7 @@
 "use client"
 
+import Link from "next/link"
+import { ArrowUpRight } from "lucide-react"
 import { useMemo, useState } from "react"
 import {
   addDays,
@@ -35,6 +37,7 @@ interface ConsumptionChartProps {
   readings?: ReadingLike[]
   data?: ConsumptionPoint[]
   unit: string
+  href?: string
   title?: string
   compact?: boolean
   defaultInterval?: ConsumptionInterval
@@ -193,6 +196,7 @@ export function ConsumptionChart({
   readings,
   data,
   unit,
+  href,
   title = "Consumption over time",
   compact = false,
   defaultInterval = "month",
@@ -214,12 +218,15 @@ export function ConsumptionChart({
   const containsEstimates = points.some((point) => point.estimated)
 
   return (
-    <Card>
+    <Card className="min-w-0 gap-4">
       <CardHeader className={compact ? "pb-2" : undefined}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <CardTitle className={compact ? "text-base" : undefined}>
-            {t(title)}
+            {href ? <Link className="inline-flex items-center gap-2 hover:text-primary" href={href}>
+              <span className="break-all">{title}</span><ArrowUpRight className="size-4 shrink-0 text-primary" />
+            </Link> : t(title)}
           </CardTitle>
+          {compact && <span className="text-sm text-muted-foreground">{unit}</span>}
           {!data && (
             <ToggleGroup
               type="single"
@@ -242,14 +249,14 @@ export function ConsumptionChart({
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
-          <p className="flex h-56 items-center justify-center text-sm text-muted-foreground">
+          <p className="flex h-48 items-center justify-center text-sm text-muted-foreground">
             {t("Not enough readings for a chart yet.")}
           </p>
         ) : (
           <>
             <ChartContainer
               config={chartConfig}
-              className={compact ? "h-48 w-full" : "h-80 w-full"}
+              className={compact ? "h-48 w-full" : "h-56 w-full sm:h-80"}
             >
               <BarChart
                 data={chartData}
@@ -284,10 +291,10 @@ export function ConsumptionChart({
                           ? t(", allocated proportionally")
                           : ""
 
-                        return [
-                          `${formatNumber(Number(value))} ${unit}`,
-                          t("Consumption ({coverage}{estimate})", { coverage, estimate }),
-                        ]
+                        return <div className="grid max-w-48 gap-1">
+                          <strong className="text-sm tabular-nums">{formatNumber(Number(value))} {unit}</strong>
+                          <span className="text-muted-foreground">{t("Consumption ({coverage}{estimate})", { coverage, estimate })}</span>
+                        </div>
                       }}
                     />
                   }

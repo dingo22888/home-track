@@ -21,6 +21,7 @@ import { useI18n } from "@/lib/i18n"
 interface ReadingFormDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  consumerName?: string
   consumerId: string
   unit: string
   onSuccess: () => void
@@ -29,6 +30,7 @@ interface ReadingFormDialogProps {
 export function ReadingFormDialog({
   open,
   onOpenChange,
+  consumerName,
   consumerId,
   unit,
   onSuccess,
@@ -72,7 +74,7 @@ export function ReadingFormDialog({
           <DialogHeader>
             <DialogTitle>{t("Add reading")}</DialogTitle>
             <DialogDescription>
-              {t("Add a meter reading for this consumer.")}
+              {consumerName || t("Add a meter reading for this consumer.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-4">
@@ -82,7 +84,8 @@ export function ReadingFormDialog({
                 id="reading-value"
                 type="text"
                 inputMode="decimal"
-                pattern={language === "de" ? "[0-9.]*[,]?[0-9]*" : "[0-9,]*[.]?[0-9]*"}
+                pattern={language === "de" ? "([0-9]+|[0-9]{1,3}([.][0-9]{3})+)(,[0-9]+)?" : "([0-9]+|[0-9]{1,3}(,[0-9]{3})+)([.][0-9]+)?"}
+                title={language === "de" ? "Beispiel: 12.345,67" : "Example: 12,345.67"}
                 placeholder={language === "de" ? "z. B. 12.345,67" : "e.g. 12,345.67"}
                 value={value}
                 onChange={(e) => setValue(e.target.value)}

@@ -15,48 +15,48 @@ export function DashboardCards({
 }: DashboardCardsProps) {
   const { t, formatNumber } = useI18n()
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
+    <div className="grid gap-3 sm:grid-cols-3 lg:gap-4">
+      <Card className="gap-1 py-4 sm:gap-3 sm:py-5">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium">
             {t("Active Consumers")}
           </CardTitle>
-          <Gauge className="h-4 w-4 text-muted-foreground" />
+          <Gauge className="size-5 shrink-0 text-primary" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{formatNumber(consumerCount, 0)}</div>
-          <p className="text-xs text-muted-foreground">
+          <div className="text-2xl font-semibold tabular-nums sm:text-3xl">{formatNumber(consumerCount, 0)}</div>
+          <p className="mt-1 text-xs text-muted-foreground">
             {t("Tracked in this household")}
           </p>
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <Card className="gap-1 py-4 sm:gap-3 sm:py-5">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium">
-            {t("Latest Readings")}
+            {t("Consumers with readings")}
           </CardTitle>
-          <ClipboardList className="h-4 w-4 text-muted-foreground" />
+          <ClipboardList className="size-5 shrink-0 text-primary" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{formatNumber(readingCount, 0)}</div>
-          <p className="text-xs text-muted-foreground">
-            {t("Consumers with readings")}
+          <div className="text-2xl font-semibold tabular-nums sm:text-3xl">{formatNumber(readingCount, 0)}</div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {t("At least one meter reading")}
           </p>
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-2">
+      <Card className="gap-1 py-4 sm:gap-3 sm:py-5">
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle className="text-sm font-medium">{t("Coverage")}</CardTitle>
-          <Activity className="h-4 w-4 text-muted-foreground" />
+          <Activity className="size-5 shrink-0 text-primary" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">
+          <div className="text-2xl font-semibold tabular-nums sm:text-3xl">
             {formatNumber(consumerCount > 0
               ? Math.round((readingCount / consumerCount) * 100)
               : 0, 0)}
             %
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {t("Consumers with at least one reading")}
           </p>
         </CardContent>

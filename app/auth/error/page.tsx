@@ -1,5 +1,7 @@
 "use client"
 
+import { Brand } from "@/components/brand"
+
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,9 +17,10 @@ import { useI18n } from "@/lib/i18n"
 export default function AuthErrorPage() {
   const { t } = useI18n()
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
+    <main className="flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-sm text-center">
         <CardHeader>
+        <div className="mb-3"><Brand /></div>
           <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
             <AlertCircle className="h-6 w-6 text-destructive" />
           </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import { Brand } from "@/components/brand"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
@@ -20,6 +21,7 @@ import {
   SidebarMenuButton,
   SidebarHeader,
   SidebarFooter,
+  useSidebar,
 } from "@/components/ui/sidebar"
 import { HouseholdSwitcher } from "@/components/household-switcher"
 import { UserNav } from "@/components/user-nav"
@@ -34,17 +36,18 @@ const navItems = [
 ]
 
 export function AppSidebar() {
+  const { setOpenMobile } = useSidebar()
   const pathname = usePathname()
   const { t } = useI18n()
 
   return (
     <Sidebar>
-      <SidebarHeader className="border-b border-sidebar-border px-4 py-3">
+      <SidebarHeader className="h-16 shrink-0 justify-center border-b border-sidebar-border px-5 py-0">
         <Link
-          href="/dashboard"
+          href="/dashboard" onClick={()=>setOpenMobile(false)}
           className="text-lg font-bold tracking-tight text-sidebar-foreground"
         >
-          HomeTrack
+          <Brand />
         </Link>
       </SidebarHeader>
       <SidebarContent>
@@ -60,11 +63,11 @@ export function AppSidebar() {
             <SidebarMenu>
               {navItems.map((item) => (
                 <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton
+                  <SidebarMenuButton className="h-10 gap-3 px-3"
                     asChild
                     isActive={pathname === item.href || pathname.startsWith(item.href + "/")}
                   >
-                    <Link href={item.href}>
+                    <Link href={item.href} onClick={()=>setOpenMobile(false)} aria-current={pathname === item.href ? "page" : undefined}>
                       <item.icon className="h-4 w-4" />
                       <span>{t(item.title)}</span>
                     </Link>
