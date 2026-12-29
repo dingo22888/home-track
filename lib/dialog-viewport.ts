@@ -34,14 +34,14 @@ export function followKeyboard(dialog: HTMLElement) {
     // Scroll only within the dialog, never the dashboard behind it.
     const active = document.activeElement
     if (!(active instanceof HTMLElement) || !dialog.contains(active)) return
-    const box = dialog.getBoundingClientRect()
+    const fields = dialog.querySelector<HTMLElement>(".reading-fields")
+    const scroller = dialog.dataset.keyboard === "open" && fields ? fields : dialog
+    if (!scroller.contains(active)) return
+    const box = scroller.getBoundingClientRect()
     const field = active.getBoundingClientRect()
-    const footer = dialog.querySelector<HTMLElement>("[data-slot=dialog-footer]")
-    const reserved = footer && !footer.contains(active) && getComputedStyle(footer).position === "sticky"
-      ? footer.offsetHeight : 0
-    const overflow = field.bottom - (box.bottom - reserved - 12)
-    if (field.top < box.top + 12) dialog.scrollTop += field.top - box.top - 12
-    else if (overflow > 0) dialog.scrollTop += overflow
+    const overflow = field.bottom - box.bottom + 4
+    if (field.top < box.top + 4) scroller.scrollTop += field.top - box.top - 4
+    else if (overflow > 0) scroller.scrollTop += overflow
   }
 
   function schedule() {
