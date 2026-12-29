@@ -1,24 +1,17 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { toast } from "sonner"
 import * as api from "@/lib/actions"
+import { assess, parseMeter, todayBerlin, validDay, type Neighbors } from "@/lib/reading-check"
+import { useI18n } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { toast } from "sonner"
-import { format } from "date-fns"
-import { useI18n } from "@/lib/i18n"
 
-interface ReadingFormDialogProps {
+type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   consumerName?: string
@@ -27,99 +20,134 @@ interface ReadingFormDialogProps {
   onSuccess: () => void
 }
 
-export function ReadingFormDialog({
-  open,
-  onOpenChange,
-  consumerName,
-  consumerId,
-  unit,
-  onSuccess,
-}: ReadingFormDialogProps) {
-  const { t, language, parseNumber } = useI18n()
-  const [value, setValue] = useState("")
-  const [readingDate, setReadingDate] = useState(format(new Date(), "yyyy-MM-dd"))
+export function ReadingFormDialog(props: Props) {
+  return props.open ? <ReadingEntry key={props.consumerId} {...props} /> : null
+}
+
+function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess }: Props) {
+  const { t, language, formatNumber, formatDate } = useI18n()
+  const de = language === "de"
+  const [text, setText] = useState("")
+  const [day, setDay] = useState(todayBerlin)
   const [notes, setNotes] = useState("")
   const [saving, setSaving] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const [bounds, setBounds] = useState<Neighbors | null>()
+  const today = todayBerlin()
+  const valid = validDay(day) && day <= today
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  useEffect(() => {
+    if (!valid) return
+    let stale = false
+    const timer = setTimeout(() => {
+      api.readingContext(consumerId, day)
+        .then(data => { if (!stale) setBounds(data) })
+        .catch(() => { if (!stale) setBounds(null) })
+    }, day === today ? 0 : 250)
+    return () => { stale = true; clearTimeout(timer) }
+  }, [consumerId, day, valid, today, retry])
+
+  const value = parseMeter(text, de)
+  const result = bounds && !bounds.same && value !== null ? assess(day, value, bounds) : null
+  const warning = result?.warning
+  const ready = valid && result && (!warning || confirmed) && !saving
+  const amount = (n: number) => formatNumber(n, 6) + " " + unit
+  const message = warning === "lower"
+    ? (de ? "Der Stand ist niedriger als zuvor. Bei einem Zählerwechsel beginnt eine neue Reihe." : "Reading below the previous one. A meter reset starts a new series.")
+    : warning === "aboveNext"
+      ? (de ? "Der Stand liegt über der nächsten Ablesung. Prüfe den Nachtrag." : "Reading exceeds the following one. Check this entry.")
+      : (de ? "Der Tagesverbrauch ist mehr als dreimal so hoch wie im vorherigen Zeitraum." : "Daily usage is more than three times the previous period’s average.")
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    if (!ready) return
     setSaving(true)
-
-    const { error } = await api.addReading({
-      consumer_id: consumerId,
-      value: parseNumber(value),
-      reading_date: readingDate,
-      notes: notes || null,
-    })
-
-    if (error) {
-      toast.error(error.message)
-      setSaving(false)
-      return
-    }
-
-    toast.success(t("Reading saved"))
-    setValue("")
-    setReadingDate(format(new Date(), "yyyy-MM-dd"))
-    setNotes("")
-    setSaving(false)
-    onOpenChange(false)
-    onSuccess()
+    try {
+      const response = await api.addReading({
+        consumer_id: consumerId, value, reading_date: day, notes: notes || null,
+        confirmation: confirmed ? warning : null,
+      })
+      if ("conflict" in response) {
+        setBounds(response.context)
+        setConfirmed(false)
+        return
+      }
+      if (response.error) throw new Error()
+      toast.success(t("Reading saved"))
+      onOpenChange(false)
+      onSuccess()
+    } catch {
+      toast.error(de ? "Speichern fehlgeschlagen. Bitte erneut versuchen." : "Could not save. Please retry.")
+    } finally { setSaving(false) }
   }
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>{t("Add reading")}</DialogTitle>
-            <DialogDescription>
-              {consumerName || t("Add a meter reading for this consumer.")}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-4 py-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="reading-value">{t("Value")} ({unit})</Label>
-              <Input
-                id="reading-value"
-                type="text"
-                inputMode="decimal"
-                pattern={language === "de" ? "([0-9]+|[0-9]{1,3}([.][0-9]{3})+)(,[0-9]+)?" : "([0-9]+|[0-9]{1,3}(,[0-9]{3})+)([.][0-9]+)?"}
-                title={language === "de" ? "Beispiel: 12.345,67" : "Example: 12,345.67"}
-                placeholder={language === "de" ? "z. B. 12.345,67" : "e.g. 12,345.67"}
-                value={value}
-                onChange={(e) => setValue(e.target.value)}
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="reading-date">{t("Reading date")}</Label>
-              <Input
-                id="reading-date"
-                type="date"
-                value={readingDate}
-                onChange={(e) => setReadingDate(e.target.value)}
-                required
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="reading-notes">{t("Notes (optional)")}</Label>
-              <Textarea
-                id="reading-notes"
-                placeholder={t("Any notes about this reading...")}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={2}
-              />
-            </div>
+  return <Dialog open onOpenChange={open => { if (!saving) onOpenChange(open) }}>
+    <DialogContent>
+      <form className="grid min-w-0 gap-4" onSubmit={submit}>
+        <DialogHeader>
+          <DialogTitle>{t("Add reading")}</DialogTitle>
+          <DialogDescription>{consumerName || t("Add a meter reading for this consumer.")}</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-2">
+          <Label htmlFor="reading-value">{de ? "Zählerstand" : "Meter reading"} ({unit})</Label>
+          <Input id="reading-value" type="text" inputMode="decimal" autoComplete="off"
+            className="h-12 text-lg font-semibold tabular-nums md:text-lg"
+            placeholder={de ? "z. B. 12.345,67" : "e.g. 12,345.67"} required disabled={saving}
+            value={text} onChange={event => { setText(event.target.value); setConfirmed(false) }}
+            aria-describedby="reading-info" aria-invalid={!!text && value === null} />
+          <div id="reading-info" aria-live="polite" className="grid gap-1 rounded-lg bg-muted/60 p-3 text-sm tabular-nums">
+            {!valid ? <p className="text-destructive">{de ? "Wähle ein gültiges Datum bis heute." : "Choose a valid date up to today."}</p>
+              : bounds === undefined ? <p>{de ? "Lade Zählerstände …" : "Loading readings …"}</p>
+              : bounds === null ? <Button type="button" variant="outline" onClick={() => { setBounds(undefined); setRetry(n => n+1) }}>
+                {de ? "Erneut laden" : "Retry loading"}
+              </Button>
+              : bounds.same ? <p className="font-medium">{de ? "Schon erfasst am" : "Already recorded on"} {formatDate(day)} · {amount(bounds.same.value)}</p>
+              : <>
+                {bounds.previous ? <div className="flex flex-wrap justify-between gap-x-2">
+                  <span>{de ? "Zuletzt" : "Previous"} · {formatDate(bounds.previous.day)}</span>
+                  <strong>{amount(bounds.previous.value)}</strong>
+                </div> : <p>{de ? "Erster Stand · Ausgangswert für den Verbrauch" : "First reading · baseline for usage"}</p>}
+                {bounds.next && <div className="flex flex-wrap justify-between gap-x-2">
+                  <span>{de ? "Danach" : "Next"} · {formatDate(bounds.next.day)}</span>
+                  <strong>{amount(bounds.next.value)}</strong>
+                </div>}
+                {result && result.delta !== null && result.delta >= 0 && result.daily !== null &&
+                  <div className="mt-1 border-t pt-2">
+                    <div className="flex flex-wrap justify-between gap-x-2 font-semibold text-primary">
+                      <span>{t("Consumption")}</span><span>{amount(result.delta)}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">Ø {amount(result.daily)}/{de ? "Tag" : "day"} · {result.count} {de ? result.count === 1 ? "Tag" : "Tage" : result.count === 1 ? "day" : "days"}</p>
+                  </div>}
+              </>}
+            {text && value === null && <p className="text-destructive">{de ? "Bitte eine Zahl wie 123,45 eingeben." : "Enter a number like 123.45."}</p>}
           </div>
-          <DialogFooter>
-            <Button type="submit" disabled={saving}>
-              {saving ? t("Saving...") : t("Save reading")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
+          {warning && <div className="rounded-lg border border-amber-500/60 bg-amber-500/10 px-3 pt-3 text-sm">
+            <p role="alert">{message}</p>
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
+              <input type="checkbox" className="size-5 shrink-0" disabled={saving} checked={confirmed}
+                onChange={event => setConfirmed(event.target.checked)} />
+              {de ? "Stand geprüft, trotzdem übernehmen" : "Checked, save anyway"}
+            </label>
+          </div>}
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="reading-date">{t("Reading date")}</Label>
+          <Input id="reading-date" type="date" disabled={saving} required max={today} value={day}
+            onChange={event => {
+              if (day === event.target.value) return
+              setDay(event.target.value); setBounds(undefined); setConfirmed(false)
+            }} />
+        </div>
+        <details>
+          <summary className="py-2 text-sm text-muted-foreground">{t("Notes (optional)")}</summary>
+          <Textarea aria-label={t("Notes (optional)")} placeholder={t("Any notes about this reading...")}
+            value={notes} onChange={event => setNotes(event.target.value)} rows={2} maxLength={10000} disabled={saving} />
+        </details>
+        <DialogFooter>
+          <Button type="submit" className="w-full" disabled={!ready}>{saving ? t("Saving...") : t("Save reading")}</Button>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  </Dialog>
 }

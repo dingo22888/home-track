@@ -104,7 +104,7 @@ export default function ReadingsPage() {
       header: t("Value"),
       cell: ({ row }) => (
         <span className="font-mono">
-          {formatNumber(row.original.value)} {row.original.consumer.unit}
+          {formatNumber(row.original.value, 6)} {row.original.consumer.unit}
         </span>
       ),
     },
