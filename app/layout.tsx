@@ -1,3 +1,4 @@
+import { description, origin } from "@/lib/site"
 import type { Metadata, Viewport } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
@@ -14,7 +15,9 @@ export const metadata: Metadata = {
     default: "HomeTrack",
     template: "%s | HomeTrack",
   },
-  description: "Multi-household consumption tracking system",
+  metadataBase: new URL(origin),
+  description,
+  robots: { index: false, follow: false },
 }
 
 export const viewport: Viewport = {
