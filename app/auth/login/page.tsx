@@ -84,6 +84,7 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? t("Signing in...") : t("Sign in")}
             </Button>
+            {process.env.NEXT_PUBLIC_REGISTRATION === "open" && (
             <p className="text-sm text-muted-foreground">
               {t("Don't have an account? ")}
               <Link
@@ -93,6 +94,7 @@ export default function LoginPage() {
                 {t("Sign up")}
               </Link>
             </p>
+            )}
           </CardFooter>
         </form>
       </Card>

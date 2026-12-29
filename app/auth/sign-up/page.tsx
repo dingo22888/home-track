@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
+import { redirect, useRouter } from "next/navigation"
 import Link from "next/link"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
@@ -25,6 +25,8 @@ export default function SignUpPage() {
   const [displayName, setDisplayName] = useState("")
   const [loading, setLoading] = useState(false)
   const router = useRouter()
+
+  if (process.env.NEXT_PUBLIC_REGISTRATION !== "open") redirect("/auth/login")
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault()
@@ -80,7 +82,7 @@ export default function SignUpPage() {
               <Input
                 id="password"
                 type="password"
-                placeholder={"••••••••"}
+                placeholder={t("At least 8 characters")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
