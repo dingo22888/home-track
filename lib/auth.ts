@@ -1,28 +1,22 @@
-import { betterAuth } from "better-auth"
-import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import { verifyPassword } from "better-auth/crypto"
-import { compare } from "bcryptjs"
-import { db, authSchema } from "./db"
+import "server-only"
+import { createNeonAuth } from "@neon/auth/next/server"
+import { sql } from "drizzle-orm"
+import { cache } from "react"
+import { db } from "./db"
 
-const production = process.env.VERCEL_ENV === "production"
-const hosts = [
-  process.env.VERCEL_URL,
-  process.env.VERCEL_BRANCH_URL,
-  ...(production ? ["home-track.krausonline.de", "kraus-mansion-home-track.vercel.app", "home-track-tobikraus.vercel.app"] : []),
-].filter((h): h is string => !!h)
-export const auth = betterAuth({
-  baseURL: production ? "https://home-track.krausonline.de" : hosts.length ? "https://" + hosts[0] : process.env.BETTER_AUTH_URL,
-  trustedOrigins: hosts.map(host => "https://" + host),
-  secret: process.env.NEON_BETTER_AUTH_SECRET,
-  database: drizzleAdapter(db, { provider: "pg", schema: authSchema }),
-  advanced: { database: { generateId: "uuid" } },
-  emailAndPassword: {
-    enabled: true,
-    disableSignUp: true,
-    password: {
-      verify: ({hash, password}) => /^\$2[aby]\$/.test(hash)
-        ? compare(password, hash)
-        : verifyPassword({hash, password}),
-    },
-  },
+export const auth = createNeonAuth({
+  baseUrl: process.env.NEON_AUTH_BASE_URL!,
+  cookies: { secret: process.env.NEON_BETTER_AUTH_SECRET!, sessionDataTtl: 30 },
+})
+
+// A managed identity alone is insufficient. Only migrated accounts and
+// completed invitations have an application profile.
+export const currentMember = cache(async () => {
+  const { data } = await auth.getSession()
+  if (!data?.user.emailVerified) return null
+  const rows = await db.execute(sql`
+    SELECT p.id FROM hometrack.profiles p JOIN neon_auth."user" u ON u.id=p.id
+    WHERE p.id=${data.user.id} AND u."emailVerified" AND NOT coalesce(u.banned,false)
+      AND lower(u.email)=lower(p.email)`)
+  return rows.length ? data.user : null
 })
