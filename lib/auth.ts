@@ -11,7 +11,8 @@ const hosts = [
   ...(production ? ["home-track.krausonline.de", "kraus-mansion-home-track.vercel.app", "home-track-tobikraus.vercel.app"] : []),
 ].filter((h): h is string => !!h)
 export const auth = betterAuth({
-  baseURL: hosts.length ? { allowedHosts: hosts, protocol: "https" } : process.env.BETTER_AUTH_URL,
+  baseURL: production ? "https://home-track.krausonline.de" : hosts.length ? "https://" + hosts[0] : process.env.BETTER_AUTH_URL,
+  trustedOrigins: hosts.map(host => "https://" + host),
   secret: process.env.NEON_BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", schema: authSchema }),
   advanced: { database: { generateId: "uuid" } },
