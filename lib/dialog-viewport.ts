@@ -5,7 +5,7 @@ export function keyboardBounds(layoutHeight: number, viewport: Pick<VisualViewpo
   if (scale !== 1 || height <= 0 || layoutHeight - height < 100) return null
   const top = Math.max(0, Math.min(offsetTop, layoutHeight - height))
   // Leave room for the floating iOS previous/next/done controls.
-  const clearance = ios ? Math.min(64, Math.floor(height / 4)) : 8
+  const clearance = ios ? Math.min(36, Math.floor(height / 4)) : 8
   return {
     bottom: Math.ceil(layoutHeight - top - height + clearance),
     maxHeight: Math.floor(height - clearance - 8),
