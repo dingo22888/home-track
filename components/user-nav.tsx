@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Check, Languages, LogOut, User } from "lucide-react"
 import { useI18n, type Language } from "@/lib/i18n"
-import { createClient } from "@/lib/supabase/client"
+import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -23,18 +23,17 @@ export function UserNav() {
   const { language, setLanguage, t } = useI18n()
 
   useEffect(() => {
-    const supabase = createClient()
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    authClient.getSession().then(({ data }) => {
+      const user = data?.user
       if (user) {
         setEmail(user.email || null)
-        setDisplayName(user.user_metadata?.display_name || null)
+        setDisplayName(user.name || null)
       }
     })
   }, [])
 
   async function handleSignOut() {
-    const supabase = createClient()
-    await supabase.auth.signOut()
+    await authClient.signOut()
     router.push("/auth/login")
     router.refresh()
   }

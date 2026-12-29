@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
-import { createClient } from "@/lib/supabase/client"
+import { authClient } from "@/lib/auth-client"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -38,11 +38,11 @@ export default function SettingsPage() {
   const router = useRouter()
 
   useEffect(() => {
-    const supabase = createClient()
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    authClient.getSession().then(({ data }) => {
+      const user = data?.user
       if (user) {
         setEmail(user.email || "")
-        setDisplayName(user.user_metadata?.display_name || "")
+        setDisplayName(user.name || "")
       }
       setLoading(false)
     })
@@ -52,9 +52,8 @@ export default function SettingsPage() {
     e.preventDefault()
     setSaving(true)
 
-    const supabase = createClient()
-    const { error: authError } = await supabase.auth.updateUser({
-      data: { display_name: displayName },
+    const { error: authError } = await authClient.updateUser({
+      name: displayName,
     })
 
     if (authError) {
@@ -63,24 +62,12 @@ export default function SettingsPage() {
       return
     }
 
-    // Also update the profiles table
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (user) {
-      await supabase
-        .from("profiles")
-        .update({ display_name: displayName })
-        .eq("id", user.id)
-    }
-
     toast.success(t("Profile updated"))
     setSaving(false)
   }
 
   async function handleSignOut() {
-    const supabase = createClient()
-    await supabase.auth.signOut()
+    await authClient.signOut()
     router.push("/auth/login")
     router.refresh()
   }

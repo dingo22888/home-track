@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useHousehold } from "@/lib/household-context"
-import { createClient } from "@/lib/supabase/client"
+import * as api from "@/lib/actions"
 import { PageHeader } from "@/components/page-header"
 import { DashboardCards } from "@/components/dashboard-cards"
 import { LatestReadingsTable } from "@/components/latest-readings-table"
@@ -32,15 +32,9 @@ export default function DashboardPage() {
 
     async function fetchData() {
       setLoading(true)
-      const supabase = createClient()
 
       // Fetch consumers for active household
-      const { data: consumersData } = await supabase
-        .from("consumers")
-        .select("*")
-        .eq("household_id", activeHousehold!.id)
-        .eq("is_active", true)
-        .order("name")
+      const consumersData = await api.consumers(activeHousehold!.id, true)
 
       setConsumers(consumersData || [])
       const readingsById: Record<string, Reading[]> = {}
@@ -48,12 +42,7 @@ export default function DashboardPage() {
       // Fetch latest reading per consumer using distinct on
       if (consumersData && consumersData.length > 0) {
         const consumerIds = consumersData.map((c) => c.id)
-        const { data: readingsData } = await supabase
-          .from("readings")
-          .select("*, consumer:consumers(*)")
-          .in("consumer_id", consumerIds)
-          .order("consumer_id")
-          .order("reading_date", { ascending: false })
+        const readingsData = await api.readings(consumerIds)
 
         for (const reading of readingsData || []) {
           const list = readingsById[reading.consumer_id] || []

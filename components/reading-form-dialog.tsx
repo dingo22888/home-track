@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { createClient } from "@/lib/supabase/client"
+import * as api from "@/lib/actions"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -43,17 +43,11 @@ export function ReadingFormDialog({
     e.preventDefault()
     setSaving(true)
 
-    const supabase = createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-
-    const { error } = await supabase.from("readings").insert({
+    const { error } = await api.addReading({
       consumer_id: consumerId,
       value: parseNumber(value),
       reading_date: readingDate,
       notes: notes || null,
-      created_by: user?.id || null,
     })
 
     if (error) {

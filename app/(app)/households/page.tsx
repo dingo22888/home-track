@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useHousehold } from "@/lib/household-context"
-import { createClient } from "@/lib/supabase/client"
+import * as api from "@/lib/actions"
 import { PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
 import {
@@ -48,17 +48,8 @@ export default function HouseholdsPage() {
     e.preventDefault()
     setCreating(true)
 
-    const supabase = createClient()
 
-    // Atomically create the household and the owner membership via a
-    // security-definer function to satisfy RLS on both tables.
-    const { data: householdId, error } = await supabase.rpc(
-      "create_household_with_owner",
-      {
-        p_name: name,
-        p_address: address || null,
-      },
-    )
+    const { data: householdId, error } = await api.createHousehold(name, address || null)
 
     if (error) {
       toast.error(error.message)

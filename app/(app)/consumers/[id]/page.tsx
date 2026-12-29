@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "next/navigation"
 import Link from "next/link"
-import { createClient } from "@/lib/supabase/client"
+import * as api from "@/lib/actions"
 import { PageHeader } from "@/components/page-header"
 import { ReadingFormDialog } from "@/components/reading-form-dialog"
 import { Button } from "@/components/ui/button"
@@ -40,21 +40,12 @@ export default function ConsumerDetailPage() {
 
   const fetchData = useCallback(async () => {
     setLoading(true)
-    const supabase = createClient()
 
-    const { data: consumerData } = await supabase
-      .from("consumers")
-      .select("*")
-      .eq("id", consumerId)
-      .single()
+    const consumerData = await api.consumer(consumerId)
 
     setConsumer(consumerData)
 
-    const { data: readingsData } = await supabase
-      .from("readings")
-      .select("*")
-      .eq("consumer_id", consumerId)
-      .order("reading_date", { ascending: false })
+    const readingsData = await api.readings([consumerId])
 
     setReadings(readingsData || [])
     setLoading(false)

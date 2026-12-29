@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { createClient } from "@/lib/supabase/client"
+import * as api from "@/lib/actions"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -65,8 +65,7 @@ export function ConsumerFormDialog({
     e.preventDefault()
     setSaving(true)
 
-    const supabase = createClient()
-    const { error } = await supabase.from("consumers").insert({
+    const { error } = await api.addConsumer({
       household_id: householdId,
       name,
       type,

@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { createClient } from "@/lib/supabase/client"
+import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -30,19 +30,7 @@ export default function SignUpPage() {
     e.preventDefault()
     setLoading(true)
 
-    const supabase = createClient()
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo:
-          process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ||
-          `${window.location.origin}/dashboard`,
-        data: {
-          display_name: displayName || undefined,
-        },
-      },
-    })
+    const { error } = await authClient.signUp.email({ email, password, name: displayName.trim() || email.split("@")[0] })
 
     if (error) {
       toast.error(error.message)
@@ -50,7 +38,7 @@ export default function SignUpPage() {
       return
     }
 
-    router.push("/auth/sign-up-success")
+    router.push("/dashboard")
   }
 
   return (
@@ -92,11 +80,11 @@ export default function SignUpPage() {
               <Input
                 id="password"
                 type="password"
-                placeholder={t("At least 6 characters")}
+                placeholder={"••••••••"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={8}
                 autoComplete="new-password"
               />
             </div>
