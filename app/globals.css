@@ -232,3 +232,28 @@
     padding-inline: max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right));
   }
 }
+
+/* Keep the sheet inside the visible part of a mobile browser or in-app webview. */
+[data-slot="dialog-content"][data-keyboard] {
+  top: auto;
+  bottom: var(--keyboard-bottom);
+  max-height: var(--keyboard-height);
+  translate: -50% 0;
+  padding-block: 1rem .75rem;
+  scroll-padding-block: .75rem;
+  overscroll-behavior: contain;
+  grid-auto-rows: max-content;
+}
+@media (width < 64rem) {
+  [data-slot="dialog-content"][data-keyboard] { translate: none; }
+}
+.reading-dialog[data-keyboard] form { gap: .75rem; }
+.reading-dialog[data-keyboard] [data-slot="dialog-header"] { gap: .125rem; }
+.reading-dialog[data-keyboard] #reading-info { padding: .5rem .75rem; }
+.reading-dialog[data-keyboard="open"] [data-slot="dialog-footer"] {
+  position: sticky;
+  bottom: -.75rem;
+  padding-block: .5rem .75rem;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+}

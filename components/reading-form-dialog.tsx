@@ -83,7 +83,7 @@ function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess 
   }
 
   return <Dialog open onOpenChange={open => { if (!saving) onOpenChange(open) }}>
-    <DialogContent>
+    <DialogContent className="reading-dialog">
       <form className="grid min-w-0 gap-4" onSubmit={submit}>
         <DialogHeader>
           <DialogTitle>{t("Add reading")}</DialogTitle>
