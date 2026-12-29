@@ -56,7 +56,7 @@ export function UserNav() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="w-full justify-start gap-2 px-2">
           <Avatar className="h-7 w-7">
-            <AvatarFallback className="text-xs">{initials}</AvatarFallback>
+            <AvatarFallback className="bg-accent text-xs font-semibold text-primary">{initials}</AvatarFallback>
           </Avatar>
           <span className="truncate text-sm">
             {displayName || email || t("User")}
