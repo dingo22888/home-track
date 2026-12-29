@@ -117,7 +117,7 @@ function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess 
                     <div className="flex flex-wrap justify-between gap-x-2 font-semibold text-primary">
                       <span>{t("Consumption")}</span><span>{amount(result.delta)}</span>
                     </div>
-                    <p className="text-xs text-muted-foreground">Ø {amount(result.daily)}/{de ? "Tag" : "day"} · {result.count} {de ? result.count === 1 ? "Tag" : "Tage" : result.count === 1 ? "day" : "days"}</p>
+                    <p className="text-xs text-muted-foreground">Ø {formatNumber(result.daily, result.daily < 0.01 ? 6 : 2)} {unit}/{de ? "Tag" : "day"} · {result.count} {de ? result.count === 1 ? "Tag" : "Tage" : result.count === 1 ? "day" : "days"}</p>
                   </div>}
               </>}
             {text && value === null && <p className="text-destructive">{de ? "Bitte eine Zahl wie 123,45 eingeben." : "Enter a number like 123.45."}</p>}
