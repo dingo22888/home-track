@@ -160,7 +160,7 @@
   [data-slot="dialog-content"] { padding: 1.125rem; }
 }
 
-@media (width < 48rem) {
+@media (width < 64rem) {
   :root { --dock-height: calc(4.25rem + env(safe-area-inset-bottom)); }
   html { scroll-padding-block: 4.5rem calc(var(--dock-height) + 1rem); }
   .mobile-body { padding-bottom: calc(var(--dock-height) + 1.25rem); }
@@ -209,7 +209,11 @@
   .mobile-list a { display: flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 600; }
   .mobile-list :is([data-field="value"],[data-field="status"]) { order: -2; margin-left: auto; font-weight: 600; }
   .mobile-list [data-field="reading_date"] { order: -1; color: var(--muted-foreground); }
-  .mobile-list dl:has(a) [data-field="reading_date"] { flex: 1 0 50%; }
+  .mobile-list dl:has(a) { display: grid; grid-template-columns: minmax(0,1fr) fit-content(55%); }
+  .mobile-list dl:has(a):has([data-field="value"]) [data-field="type"] { justify-self: end; }
+  .mobile-list :is([data-field="notes"],[data-field="location"]) { grid-column: 1 / -1; }
+  .mobile-list [data-field="unit"] { justify-self: end; }
+  .mobile-list [data-slot="badge"] { max-width: 100%; white-space: normal; }
   .mobile-list [data-field="notes"] { flex-basis: 100%; }
   .mobile-list [data-field="consumption"] { flex-basis: 100%; display: flex; justify-content: space-between; }
   .mobile-list [data-field="consumption"] dt { position: static; width: auto; height: auto; clip-path: none; margin: 0; color: var(--muted-foreground); }

@@ -15,7 +15,7 @@ export function QuickReading({ consumers, onSuccess }: { consumers: Consumer[]; 
   return <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button className="hidden md:inline-flex"><Plus />{t("Add reading")}</Button>
+        <Button className="hidden lg:inline-flex"><Plus />{t("Add reading")}</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
         {consumers.map(c => <DropdownMenuItem key={c.id} onSelect={() => setSelected(c)}>
