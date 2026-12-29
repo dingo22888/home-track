@@ -1,12 +1,11 @@
-import { auth } from "@/lib/auth"
-import { headers } from "next/headers"
+import { currentMember } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import { HouseholdProvider } from "@/lib/household-context"
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  if (!await auth.api.getSession({ headers: await headers() })) redirect("/auth/login")
+  if (!await currentMember()) redirect("/auth/login")
   return (
     <HouseholdProvider>
       <SidebarProvider>

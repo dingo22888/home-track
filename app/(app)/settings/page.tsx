@@ -1,5 +1,6 @@
 "use client"
 
+import { syncProfile } from "@/lib/actions"
 import { Invitations } from "@/components/invitations"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -63,6 +64,7 @@ export default function SettingsPage() {
       return
     }
 
+    await syncProfile()
     toast.success(t("Profile updated"))
     setSaving(false)
   }

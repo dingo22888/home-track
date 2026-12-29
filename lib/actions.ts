@@ -1,17 +1,16 @@
 "use server"
 
-import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { sql } from "drizzle-orm"
 import { z } from "zod"
-import { auth } from "./auth"
+import { currentMember } from "./auth"
 import { db } from "./db"
 import type { Consumer, Reading, Membership } from "./types"
 
 async function identity() {
-  const session = await auth.api.getSession({ headers: await headers() })
+  const session = await currentMember()
   if (!session) redirect("/auth/login")
-  return session.user.id
+  return session.id
 }
 
 export async function memberships() {
@@ -90,4 +89,10 @@ export async function addReading(input: unknown) {
       WHERE m.user_id=${id} AND c.id=${r.consumer_id} RETURNING id`)
     return result.length ? { error:null } : failure
   } catch { return failure }
+}
+
+export async function syncProfile() {
+  const id = await identity()
+  await db.execute(sql`UPDATE hometrack.profiles p SET display_name=u.name,updated_at=now()
+    FROM neon_auth."user" u WHERE u.id=p.id AND p.id=${id}`)
 }

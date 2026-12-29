@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useI18n } from "@/lib/i18n"
-import { acceptInvite, requestCode } from "@/lib/invitations"
+import { acceptInvite, prepareInvite } from "@/lib/invitations"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -33,15 +33,21 @@ export default function InvitePage() {
           setError(false)
           try {
             if (!sent) {
-              if (await requestCode({token,email})) setSent(email)
+              if (await prepareInvite({token,email}) && !(await authClient.emailOtp.requestPasswordReset({email})).error) setSent(email)
               else setError(true)
               return
             }
-            const ok = await acceptInvite({email:sent,password,name:data.get("name"),token,otp:data.get("otp")})
-            if (!ok) {setError(true);return}
+            const otp = String(data.get("otp")).trim()
+            const name = String(data.get("name")).trim()
+            if (!name || (await authClient.emailOtp.resetPassword({email:sent,otp,password})).error) {setError(true);return}
+            if ((await authClient.signIn.email({email:sent,password})).error) {setError(true);return}
+            if ((await authClient.updateUser({name})).error || !await acceptInvite({email:sent,name,token})) {
+              await authClient.signOut()
+              setError(true)
+              return
+            }
             history.replaceState(null,"","/invite")
-            const result = await authClient.signIn.email({email:sent,password})
-            location.replace(result.error ? "/auth/login" : "/households")
+            location.replace("/households")
           } catch {setError(true)} finally {setBusy(false)}
         }}>
           <label className="block">E-Mail<Input name="email" type="email" required readOnly={!!sent} autoComplete="email" /></label>

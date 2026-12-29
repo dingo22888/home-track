@@ -1,91 +1,99 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import { toast } from "sonner"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { useI18n } from "@/lib/i18n"
 
+type Mode = "password" | "code" | "reset"
+
 export default function LoginPage() {
-  const { t } = useI18n()
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [loading, setLoading] = useState(false)
-  const router = useRouter()
-
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault()
-    setLoading(true)
-
-    const { error } = await authClient.signIn.email({
-      email,
-      password,
-    })
-
-    if (error) {
-      toast.error(error.message)
-      setLoading(false)
-      return
-    }
-
-    router.push("/dashboard")
-    router.refresh()
+  const { t,language } = useI18n()
+  const de = language === "de"
+  const [mode,setMode] = useState<Mode>("code")
+  const [sent,setSent] = useState(false)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState(false)
+  const [email,setEmail] = useState("")
+  const reset = mode === "reset"
+  const request = mode !== "password" && !sent
+  const label = request ? (de ? "Code anfordern" : "Send code") :
+    reset ? (de ? "Passwort setzen und anmelden" : "Set password and sign in") : t("Sign in")
+  function change(next:Mode) {
+    setMode(next)
+    setSent(false)
+    setError(false)
   }
 
-  return (
-    <main className="flex min-h-screen items-center justify-center p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-bold tracking-tight">
-            HomeTrack
-          </CardTitle>
-          <CardDescription>{t("Sign in to your account")}</CardDescription>
-        </CardHeader>
-        <form onSubmit={handleLogin}>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="email">{t("Email")}</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoComplete="email"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="password">{t("Password")}</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder={t("Your password")}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-              />
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-3">
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? t("Signing in...") : t("Sign in")}
-            </Button>
-          </CardFooter>
-        </form>
-      </Card>
-    </main>
-  )
+  async function submit(e:React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    const address = email.trim().toLowerCase()
+    const otp = String(form.get("otp") ?? "").trim()
+    const password = String(form.get("password") ?? "")
+    setBusy(true)
+    setError(false)
+    try {
+      if (request) {
+        const result = reset
+          ? await authClient.emailOtp.requestPasswordReset({email:address})
+          : await authClient.emailOtp.sendVerificationOtp({email:address,type:"sign-in"})
+        if (result.error) setError(true)
+        else setSent(true)
+        return
+      }
+      if (reset && (await authClient.emailOtp.resetPassword({email:address,otp,password})).error) {
+        setError(true)
+        return
+      }
+      const result = mode === "code"
+        ? await authClient.signIn.emailOtp({email:address,otp})
+        : await authClient.signIn.email({email:address,password})
+      if (result.error) setError(true)
+      else location.replace("/dashboard")
+    } catch {setError(true)} finally {setBusy(false)}
+  }
+
+  return <main className="flex min-h-screen items-center justify-center p-4">
+    <Card className="w-full max-w-sm">
+      <CardHeader className="text-center">
+        <CardTitle className="text-2xl font-bold tracking-tight">HomeTrack</CardTitle>
+        <CardDescription>{sent
+          ? de ? "Gib den sechsstelligen Code aus deiner E-Mail ein." : "Enter the six-digit code from your email."
+          : reset ? de ? "Wir senden dir einen Code, mit dem du ein neues Passwort festlegen kannst." : "We'll email you a code to set a new password."
+          : mode === "code" ? de ? "Melde dich mit einem einmaligen E-Mail-Code an." : "Sign in with a one-time email code."
+          : de ? "Nach der Umstellung musst du dein Passwort einmal neu setzen." : "Set a new password once after the migration."}</CardDescription>
+      </CardHeader>
+      <form onSubmit={submit}>
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="email">{t("Email")}</Label>
+            <Input id="email" type="email" value={email} onChange={e=>setEmail(e.target.value)}
+              placeholder="name@example.com" autoComplete="email" required readOnly={sent} />
+          </div>
+          {sent && <div className="grid gap-2">
+            <Label htmlFor="otp">{de?"Bestätigungscode":"Verification code"}</Label>
+            <Input id="otp" name="otp" pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" required />
+          </div>}
+          {!request && mode!=="code" && <div className="grid gap-2">
+            <Label htmlFor="password">{reset ? de?"Neues Passwort (mind. 8 Zeichen)":"New password (min. 8 characters)" : t("Password")}</Label>
+            <Input id="password" name="password" type="password" autoComplete={reset?"new-password":"current-password"}
+              minLength={8} maxLength={128} required />
+          </div>}
+          {error && <p role="alert" className="text-sm text-destructive">{de?"Anmeldung fehlgeschlagen. Prüfe deine Eingaben oder fordere einen neuen Code an.":"Sign-in failed. Check your details or request another code."}</p>}
+        </CardContent>
+        <CardFooter className="flex flex-col gap-2 pt-5">
+          <Button type="submit" className="w-full" disabled={busy}>{busy?"…":label}</Button>
+          {sent && <Button disabled={busy} type="button" variant="link" onClick={()=>change(mode)}>{de?"Adresse ändern oder Code neu anfordern":"Change email or request a new code"}</Button>}
+          <Button disabled={busy} type="button" variant="outline" className="w-full" onClick={()=>change(mode==="code"?"password":"code")}>
+            {mode==="code" ? de?"Mit Passwort anmelden":"Sign in with password" : de?"Mit E-Mail-Code anmelden":"Sign in with email code"}
+          </Button>
+          {!reset && <Button type="button" variant="link" disabled={busy} onClick={()=>change("reset")}>{de?"Passwort festlegen oder zurücksetzen":"Set or reset password"}</Button>}
+        </CardFooter>
+      </form>
+    </Card>
+  </main>
 }
