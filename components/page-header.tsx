@@ -17,7 +17,7 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
           <p className="text-sm text-muted-foreground">{description}</p>
         )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 empty:hidden max-md:has-[>button:only-child.hidden]:hidden">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2 empty:hidden max-lg:has-[>button:only-child.hidden]:hidden">{actions}</div>}
     </div>
   )
 }

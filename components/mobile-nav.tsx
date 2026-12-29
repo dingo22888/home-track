@@ -39,7 +39,7 @@ export function MobileNav() {
     </Link>
 
   return <>
-    <nav className="mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card text-muted-foreground md:hidden"
+    <nav className="mobile-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card text-muted-foreground lg:hidden"
       aria-label={de ? "Hauptnavigation" : "Main navigation"}>
       {link("/dashboard", de ? "Übersicht" : "Home", LayoutDashboard)}
       {link("/consumers", de ? "Zähler" : "Meters", Gauge)}
