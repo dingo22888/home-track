@@ -1,5 +1,6 @@
 "use client"
 
+import { Invitations } from "@/components/invitations"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useTheme } from "next-themes"
@@ -139,6 +140,7 @@ export default function SettingsPage() {
         </CardContent>
       </Card>
 
+      <Invitations />
       <Card>
         <CardHeader>
           <CardTitle>{t("Account")}</CardTitle>

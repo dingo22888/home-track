@@ -18,7 +18,7 @@ export const auth = betterAuth({
   advanced: { database: { generateId: "uuid" } },
   emailAndPassword: {
     enabled: true,
-    disableSignUp: process.env.NEXT_PUBLIC_REGISTRATION !== "open",
+    disableSignUp: true,
     password: {
       verify: ({hash, password}) => /^\$2[aby]\$/.test(hash)
         ? compare(password, hash)

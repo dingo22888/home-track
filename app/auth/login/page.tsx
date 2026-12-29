@@ -2,7 +2,6 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import Link from "next/link"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -84,17 +83,6 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? t("Signing in...") : t("Sign in")}
             </Button>
-            {process.env.NEXT_PUBLIC_REGISTRATION === "open" && (
-            <p className="text-sm text-muted-foreground">
-              {t("Don't have an account? ")}
-              <Link
-                href="/auth/sign-up"
-                className="text-foreground underline underline-offset-4 hover:text-primary"
-              >
-                {t("Sign up")}
-              </Link>
-            </p>
-            )}
           </CardFooter>
         </form>
       </Card>

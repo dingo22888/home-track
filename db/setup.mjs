@@ -69,6 +69,7 @@ async function main() {
           try { await migrate(tx,source) } finally { await source.end() }
         }
       }
+      await tx.unsafe(readFileSync(new URL("./invitations.sql",import.meta.url),"utf8"))
       if (env.VERCEL_ENV==="production") {
         const [check]=await tx`select exists(select from hometrack.account) as ready`
         assert(check.ready)
