@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useHousehold } from "@/lib/household-context"
-import { createClient } from "@/lib/supabase/client"
+import * as api from "@/lib/actions"
 import { PageHeader } from "@/components/page-header"
 import { ConsumerFormDialog } from "@/components/consumer-form-dialog"
 import { Button } from "@/components/ui/button"
@@ -94,12 +94,7 @@ export default function ConsumersPage() {
       return
     }
     setLoading(true)
-    const supabase = createClient()
-    const { data } = await supabase
-      .from("consumers")
-      .select("*")
-      .eq("household_id", activeHousehold.id)
-      .order("name")
+    const data = await api.consumers(activeHousehold.id)
 
     setConsumers(data || [])
     setLoading(false)

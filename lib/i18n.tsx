@@ -138,7 +138,7 @@ const de: Record<string, string> = {
   "Create account": "Konto erstellen",
   "Get started with HomeTrack": "Starte mit HomeTrack",
   "Your name": "Dein Name",
-  "At least 6 characters": "Mindestens 6 Zeichen",
+  "At least 8 characters": "Mindestens 8 Zeichen",
   "Creating account...": "Konto wird erstellt …",
   "Already have an account? ": "Du hast bereits ein Konto? ",
   "Authentication error": "Authentifizierungsfehler",

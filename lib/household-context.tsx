@@ -8,7 +8,7 @@ import {
   useCallback,
   type ReactNode,
 } from "react"
-import { createClient } from "@/lib/supabase/client"
+import * as api from "@/lib/actions"
 import type { Household, Membership } from "@/lib/types"
 
 interface HouseholdContextValue {
@@ -34,27 +34,8 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   const fetchMemberships = useCallback(async () => {
-    const supabase = createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    if (!user) {
-      setMemberships([])
-      setLoading(false)
-      return
-    }
-
-    const { data, error } = await supabase
-      .from("memberships")
-      .select("*, household:households(*)")
-      .eq("user_id", user.id)
-
-    if (error) {
-      console.error("Failed to fetch memberships:", error)
-      setMemberships([])
-    } else {
-      setMemberships(data || [])
-    }
+    const data = await api.memberships()
+    setMemberships(data)
     setLoading(false)
   }, [])
 

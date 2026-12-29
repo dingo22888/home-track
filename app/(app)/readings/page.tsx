@@ -3,7 +3,7 @@
 import {useEffect, useState, useCallback, useMemo} from "react"
 import Link from "next/link"
 import { useHousehold } from "@/lib/household-context"
-import { createClient } from "@/lib/supabase/client"
+import * as api from "@/lib/actions"
 import { PageHeader } from "@/components/page-header"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -53,26 +53,14 @@ export default function ReadingsPage() {
     }
 
     setLoading(true)
-    const supabase = createClient()
 
-    const { data: consumersData } = await supabase
-      .from("consumers")
-      .select("*")
-      .eq("household_id", activeHousehold.id)
-      .order("name")
+    const consumersData = await api.consumers(activeHousehold.id)
 
     setConsumers(consumersData || [])
 
     if (consumersData && consumersData.length > 0) {
       const consumerIds = consumersData.map((c) => c.id)
-      let query = supabase
-        .from("readings")
-        .select("*, consumer:consumers(*)")
-        .in("consumer_id", consumerIds)
-        .order("reading_date", { ascending: false })
-        .limit(100)
-
-      const { data: readingsData } = await query
+      const readingsData = await api.readings(consumerIds, true)
       setReadings((readingsData as ReadingWithConsumer[]) || [])
     } else {
       setReadings([])
