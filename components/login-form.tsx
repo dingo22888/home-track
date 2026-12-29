@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n"
 
 type Mode = "password" | "code" | "reset"
 
-export default function LoginForm({ home = false }: { home?: boolean }) {
+export default function LoginForm({ home = false, resume = false }: { home?: boolean; resume?: boolean }) {
   const { t,language } = useI18n()
   const de = language === "de"
   const [mode,setMode] = useState<Mode>("code")
@@ -55,6 +55,7 @@ export default function LoginForm({ home = false }: { home?: boolean }) {
         ? await authClient.signIn.emailOtp({email:address,otp})
         : await authClient.signIn.email({email:address,password})
       if (result.error) setError(true)
+      else if (resume) location.reload()
       else location.replace("/dashboard")
     } catch {setError(true)} finally {setBusy(false)}
   }

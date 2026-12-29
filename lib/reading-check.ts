@@ -38,8 +38,8 @@ export function assess(day: string, value: number, { earlier, previous, next }: 
   const daily = delta !== null && count > 0 ? delta / count : null
   const reference = previous && earlier && previous.day > earlier.day
     ? (previous.value - earlier.value) / days(earlier.day, previous.day) : 0
-  const warning = delta !== null && delta < 0 ? "lower"
+  const warning: "lower" | "aboveNext" | "high" | null = delta !== null && delta < 0 ? "lower"
     : next && value > next.value ? "aboveNext"
     : daily !== null && reference > 0 && daily > reference * 3 ? "high" : null
-  return { delta, daily, count, warning }
+  return { delta, daily, count, warning } as const
 }
