@@ -12,6 +12,8 @@ import * as api from "@/lib/actions"
 import type { Household, Membership } from "@/lib/types"
 
 interface HouseholdContextValue {
+  readingRevision: number
+  readingSaved: () => void
   households: Household[]
   memberships: Membership[]
   activeHousehold: Household | null
@@ -27,6 +29,7 @@ const HouseholdContext = createContext<HouseholdContextValue | undefined>(
 const ACTIVE_HOUSEHOLD_KEY = "hometrack-active-household"
 
 export function HouseholdProvider({ children }: { children: ReactNode }) {
+  const [readingRevision, setReadingRevision] = useState(0)
   const [memberships, setMemberships] = useState<Membership[]>([])
   const [activeHouseholdId, setActiveHouseholdIdState] = useState<
     string | null
@@ -77,6 +80,8 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   return (
     <HouseholdContext.Provider
       value={{
+        readingRevision,
+        readingSaved: () => setReadingRevision(n => n + 1),
         households,
         memberships,
         activeHousehold,

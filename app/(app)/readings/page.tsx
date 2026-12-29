@@ -27,7 +27,7 @@ type ReadingWithConsumer = Reading & { consumer: Consumer }
 
 export default function ReadingsPage() {
   const { t, formatDate, formatNumber } = useI18n()
-  const { activeHousehold, loading: householdLoading } = useHousehold()
+  const { readingRevision, activeHousehold, loading: householdLoading } = useHousehold()
   const [consumers, setConsumers] = useState<Consumer[]>([])
   const [readings, setReadings] = useState<ReadingWithConsumer[]>([])
   const [selectedConsumerId, setSelectedConsumerId] = useState<string>("all")
@@ -60,8 +60,11 @@ export default function ReadingsPage() {
 
   useEffect(() => {
     setSelectedConsumerId("all")
+  }, [activeHousehold])
+
+  useEffect(() => {
     fetchData()
-  }, [fetchData])
+  }, [fetchData, readingRevision])
 
   const filteredReadings = useMemo(() => {
     return selectedConsumerId === "all"

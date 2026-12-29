@@ -15,7 +15,7 @@ import { useI18n } from "@/lib/i18n"
 
 export default function DashboardPage() {
   const { t } = useI18n()
-  const { activeHousehold, loading: householdLoading } = useHousehold()
+  const { readingRevision, activeHousehold, loading: householdLoading } = useHousehold()
   const [consumers, setConsumers] = useState<Consumer[]>([])
   const [latestReadings, setLatestReadings] = useState<
     (Reading & { consumer: Consumer })[]
@@ -69,7 +69,7 @@ export default function DashboardPage() {
     }
 
     fetchData()
-  }, [activeHousehold, revision])
+  }, [activeHousehold, revision, readingRevision])
 
   if (householdLoading || loading) {
     return (
