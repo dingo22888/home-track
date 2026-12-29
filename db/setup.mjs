@@ -22,6 +22,7 @@ async function setup() {
         await tx.unsafe(readFileSync(new URL("./invitations.sql",import.meta.url),"utf8"))
       }
       if (state.ready && !state.migrated) await tx.unsafe(readFileSync(new URL("./managed-auth.sql",import.meta.url),"utf8"))
+      await tx.unsafe(readFileSync(new URL("./mcp.sql",import.meta.url),"utf8"))
       if (env.VERCEL_ENV === "production") {
         assert(env.NEON_SUPERADMIN_ID)
         const rows = await tx`SELECT p.id FROM hometrack.profiles p JOIN neon_auth."user" u ON u.id=p.id

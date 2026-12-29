@@ -147,3 +147,17 @@ export async function recordedMeters(household: string, day: string) {
       AND EXISTS (SELECT 1 FROM hometrack.readings r WHERE r.consumer_id=c.id AND r.reading_date=${day})`)
   return rows.map(row => row.id)
 }
+
+export async function mcpConnections() {
+  const id = await identity()
+  return Array.from(await db.execute<{id:string; name:string; can_import:boolean; until:string}>(sql`
+    SELECT g.id,h.name,g.can_import,to_char(g.expires_at AT TIME ZONE 'Europe/Berlin','YYYY-MM-DD') AS until
+    FROM hometrack.mcp_connections g JOIN hometrack.memberships m ON m.id=g.membership_id AND m.user_id=g.user_id
+    JOIN hometrack.households h ON h.id=m.household_id
+    WHERE g.user_id=${id} AND g.expires_at>now() AND g.access_hash IS NOT NULL ORDER BY g.created_at DESC`))
+}
+
+export async function revokeMcp(key: string) {
+  const id = await identity()
+  await db.execute(sql`DELETE FROM hometrack.mcp_connections WHERE user_id=${id} AND id=${z.uuid().parse(key)}`)
+}
