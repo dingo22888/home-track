@@ -11,7 +11,7 @@ export function HeaderTools() {
   const { t } = useI18n()
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <Button className="ml-auto" variant="ghost" size="icon" aria-label={t("Theme")} title={t("Theme")}>
+      <Button className="ml-auto max-md:size-11" variant="ghost" size="icon" aria-label={t("Theme")} title={t("Theme")}>
         <Moon className="hidden dark:block" /><Sun className="dark:hidden" />
       </Button>
     </DropdownMenuTrigger>

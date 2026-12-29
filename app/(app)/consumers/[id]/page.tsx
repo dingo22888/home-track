@@ -15,10 +15,12 @@ import type { ColumnDef } from "@tanstack/react-table"
 import { Plus, ArrowLeft } from "lucide-react"
 import type { Consumer, Reading } from "@/lib/types"
 import { ConsumptionChart } from "@/components/consumption-chart"
+import { useHousehold } from "@/lib/household-context"
 import { useI18n } from "@/lib/i18n"
 
 export default function ConsumerDetailPage() {
   const { t, formatDate, formatNumber } = useI18n()
+  const { readingRevision } = useHousehold()
   const params = useParams()
   const consumerId = params.id as string
   const [consumer, setConsumer] = useState<Consumer | null>(null)
@@ -41,7 +43,7 @@ export default function ConsumerDetailPage() {
 
   useEffect(() => {
     fetchData()
-  }, [fetchData])
+  }, [fetchData, readingRevision])
 
   const columns: ColumnDef<Reading>[] = [
     {
