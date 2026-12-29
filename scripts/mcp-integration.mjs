@@ -19,6 +19,7 @@ async function run(){
  const code=secret(), verifier=secret()
  const param={response_type:"code",client_id:clientId,redirect_uri:callback,resource,state:"stable",code_challenge:digest(verifier),code_challenge_method:"S256"}
  assert(authorization.safeParse(param).success)
+ assert(authorization.safeParse({...param,scope:"readings:read readings:import offline_access"}).success)
  assert(!authorization.safeParse({...param,redirect_uri:"https://example.invalid"}).success)
  await pg.exec(`BEGIN;CREATE SCHEMA neon_auth;CREATE TABLE neon_auth."user"(id uuid PRIMARY KEY,email text,"emailVerified" boolean,banned boolean);
  ${readFileSync("db/schema.sql","utf8")}

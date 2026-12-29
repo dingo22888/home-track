@@ -20,6 +20,7 @@ export async function exchange(request: Request, conn: typeof db) {
   } else return fail()
 
   const accessToken = secret(), refreshToken = secret()
+  // Refreshes rotate both tokens without extending the original 30-day grant.
   const [row] = await conn.execute<{can_import:boolean}>(sql`
     UPDATE hometrack.mcp_connections SET code_hash=NULL,challenge=NULL,
       access_hash=${digest(accessToken)}, refresh_hash=${digest(refreshToken)},

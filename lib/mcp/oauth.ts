@@ -5,8 +5,8 @@ import { origin } from "../site.ts"
 export const resource = origin + "/api/mcp"
 export const metadataUrl = origin + "/.well-known/oauth-protected-resource/api/mcp"
 export const callback = "https://chatgpt.com/connector_platform_oauth_redirect"
-export const scopes = ["readings:read", "readings:import"]
-export const scopeFor = (write: boolean) => write ? scopes.join(" ") : scopes[0]
+export const scopes = ["readings:read", "readings:import", "offline_access"]
+export const scopeFor = (write: boolean) => write ? scopes.slice(0,2).join(" ") : scopes[0]
 export const secret = () => randomBytes(32).toString("base64url")
 export const digest = (value: string) => createHash("sha256").update(value).digest("base64url")
 export const tokenPattern = /^[A-Za-z0-9_-]{43}$/
