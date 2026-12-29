@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { sql } from "drizzle-orm"
 import { z } from "zod"
 import { currentMember } from "./auth"
+import { assess, todayBerlin, validDay, type Neighbors, type Point } from "./reading-check"
 import { db } from "./db"
 import type { Consumer, Reading, Membership } from "./types"
 
@@ -78,16 +79,55 @@ export async function addConsumer(input: unknown) {
   } catch { return failure }
 }
 
+async function neighbors(conn: Pick<typeof db, "execute">, key: string, day: string): Promise<Neighbors> {
+  const rows = await conn.execute<Point & Record<string, unknown>>(sql`
+    SELECT to_char(reading_date,'YYYY-MM-DD') AS day, value::float8 AS value FROM (
+      (SELECT reading_date,value FROM hometrack.readings
+       WHERE consumer_id=${key} AND reading_date < ${day}
+       ORDER BY reading_date DESC,created_at DESC LIMIT 2)
+      UNION ALL
+      (SELECT reading_date,value FROM hometrack.readings
+       WHERE consumer_id=${key} AND reading_date >= ${day}
+       ORDER BY reading_date,created_at DESC LIMIT 2)
+    ) bounds ORDER BY reading_date DESC`)
+  const before = rows.filter(r => r.day < day)
+  return {
+    earlier: before[1] ?? null, previous: before[0] ?? null,
+    same: rows.find(r => r.day === day) ?? null,
+    next: rows.filter(r => r.day > day).at(-1) ?? null,
+  }
+}
+
+export async function readingContext(key: string, day: string) {
+  if (!validDay(day) || day > todayBerlin() || !(await consumer(key))) return null
+  return neighbors(db, key, day)
+}
+
 export async function addReading(input: unknown) {
   const id = await identity()
   try {
-    const r = z.object({ consumer_id:z.uuid(), value:z.number(), reading_date:z.iso.date(), notes:optional }).parse(input)
-    const result = await db.execute(sql`
-      INSERT INTO hometrack.readings(consumer_id,value,reading_date,notes,created_by)
-      SELECT c.id,${r.value},${r.reading_date},${r.notes},m.user_id FROM hometrack.consumers c
-      JOIN hometrack.memberships m USING(household_id)
-      WHERE m.user_id=${id} AND c.id=${r.consumer_id} RETURNING id`)
-    return result.length ? { error:null } : failure
+    const r = z.object({
+      consumer_id: z.uuid(), value: z.number().min(0).max(Number.MAX_SAFE_INTEGER),
+      reading_date: z.iso.date().refine(validDay), notes: optional,
+      confirmation: z.enum(["lower","aboveNext","high"]).nullable().optional(),
+    }).parse(input)
+    if (r.reading_date > todayBerlin()) return failure
+    return await db.transaction(async tx => {
+      // Serialize submissions for this meter before checking the surrounding dates.
+      const permitted = await tx.execute(sql`
+        SELECT c.id FROM hometrack.consumers c JOIN hometrack.memberships m USING(household_id)
+        WHERE m.user_id=${id} AND c.id=${r.consumer_id} FOR UPDATE OF c`)
+      if (!permitted.length) return failure
+      const context = await neighbors(tx, r.consumer_id, r.reading_date)
+      const { warning } = assess(r.reading_date, r.value, context)
+      if (context.same || (warning && warning !== r.confirmation)) return { conflict: true, context }
+      const result = await tx.execute(sql`
+        INSERT INTO hometrack.readings(consumer_id,value,reading_date,notes,created_by)
+        SELECT c.id,${r.value},${r.reading_date},${r.notes},m.user_id FROM hometrack.consumers c
+        JOIN hometrack.memberships m USING(household_id)
+        WHERE m.user_id=${id} AND c.id=${r.consumer_id} RETURNING id`)
+      return result.length ? { error:null } : failure
+    })
   } catch { return failure }
 }
 

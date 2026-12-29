@@ -34,7 +34,7 @@ export function LatestReadingsTable({ readings }: LatestReadingsTableProps) {
     {
       accessorKey: "value",
       header: t("Value"),
-      cell: ({ row }) => <span className="font-mono">{formatNumber(row.original.value)} {row.original.consumer.unit}</span>,
+      cell: ({ row }) => <span className="font-mono">{formatNumber(row.original.value, 6)} {row.original.consumer.unit}</span>,
     },
     {
       accessorKey: "reading_date",

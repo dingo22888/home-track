@@ -56,7 +56,7 @@ export default function ConsumerDetailPage() {
       header: t("Value"),
       cell: ({ row }) => (
         <span className="font-mono">
-          {formatNumber(row.original.value)} {consumer?.unit}
+          {formatNumber(row.original.value, 6)} {consumer?.unit}
         </span>
       ),
     },
@@ -72,7 +72,7 @@ export default function ConsumerDetailPage() {
           return (
             <span className={`font-mono ${delta < 0 ? "text-destructive" : ""}`}>
               {delta >= 0 ? "+" : ""}
-              {formatNumber(delta)} {consumer?.unit}
+              {formatNumber(delta, 6)} {consumer?.unit}
             </span>
           )
         }
@@ -192,6 +192,7 @@ export default function ConsumerDetailPage() {
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         consumerId={consumer.id}
+        consumerName={consumer.name}
         unit={consumer.unit}
         onSuccess={fetchData}
       />
