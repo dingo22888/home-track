@@ -136,3 +136,14 @@ export async function syncProfile() {
   await db.execute(sql`UPDATE hometrack.profiles p SET display_name=u.name,updated_at=now()
     FROM neon_auth."user" u WHERE u.id=p.id AND p.id=${id}`)
 }
+
+export async function recordedMeters(household: string, day: string) {
+  const id = await identity()
+  if (!validDay(day) || day > todayBerlin()) throw new Error("Invalid date")
+  const rows = await db.execute<{id: string}>(sql`
+    SELECT c.id FROM hometrack.consumers c
+    JOIN hometrack.memberships m USING(household_id)
+    WHERE c.household_id=${z.uuid().parse(household)} AND m.user_id=${id} AND c.is_active
+      AND EXISTS (SELECT 1 FROM hometrack.readings r WHERE r.consumer_id=c.id AND r.reading_date=${day})`)
+  return rows.map(row => row.id)
+}

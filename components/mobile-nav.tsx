@@ -5,7 +5,9 @@ import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { ClipboardList, Gauge, LayoutDashboard, Menu, Plus, ChevronRight } from "lucide-react"
 import { useSidebar } from "@/components/ui/sidebar"
+import { Button } from "./ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { ReadingRound } from "./reading-round"
 import { ReadingFormDialog } from "@/components/reading-form-dialog"
 import { useHousehold } from "@/lib/household-context"
 import { useI18n } from "@/lib/i18n"
@@ -19,6 +21,7 @@ export function MobileNav() {
   const path = usePathname()
   const de = language === "de"
   const [open, setOpen] = useState(false)
+  const [round, setRound] = useState<Consumer[] | null>(null)
   const [selected, setSelected] = useState<Consumer | null>(null)
   const [items, setItems] = useState<Consumer[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -62,15 +65,20 @@ export function MobileNav() {
           : failed ? <p role="alert">{de ? "Laden fehlgeschlagen. Bitte erneut öffnen." : "Loading failed. Please reopen."}</p>
           : !items ? <p role="status">{de ? "Zähler werden geladen …" : "Loading meters …"}</p>
           : !items.length ? <Link className="py-3 text-primary" href="/consumers" onClick={()=>setOpen(false)}>{t("Add consumer")} →</Link>
-          : <div className="divide-y">{items.map(item =>
+          : <>
+            <Button onClick={() => {setOpen(false); setRound(items)}}>
+              {de ? "Ableserunde" : "Reading round"} <ChevronRight />
+            </Button>
+            <div className="divide-y">{items.map(item =>
             <button type="button" key={item.id} className="flex min-h-14 w-full items-center gap-3 text-left hover:bg-accent"
               onClick={() => { setOpen(false); setSelected(item) }}>
               <span className="flex-1 font-medium [overflow-wrap:anywhere]">{item.name}</span>
               <span className="text-sm text-muted-foreground">{item.unit}</span>
               <ChevronRight className="size-4 text-primary" />
-            </button>)}</div>}
+            </button>)}</div></>}
       </DialogContent>
     </Dialog>
+    {round && <ReadingRound meters={round} onClose={changed => { setRound(null); if (changed) readingSaved() }} />}
     {selected && <ReadingFormDialog open onOpenChange={v => { if (!v) setSelected(null) }}
       consumerId={selected.id} consumerName={selected.name} unit={selected.unit} onSuccess={readingSaved} />}
   </>

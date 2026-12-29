@@ -18,6 +18,13 @@ type Props = {
   consumerName?: string
   consumerId: string
   unit: string
+  step?: {
+    day: string
+    index: number
+    total: number
+    location: string | null
+    skip: (existing: boolean) => void
+  }
   onSuccess: () => void
 }
 
@@ -25,11 +32,11 @@ export function ReadingFormDialog(props: Props) {
   return props.open ? <ReadingEntry key={props.consumerId} {...props} /> : null
 }
 
-function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess }: Props) {
+function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess, step }: Props) {
   const { t, language, formatNumber, formatDate } = useI18n()
   const de = language === "de"
   const [text, setText] = useState("")
-  const [day, setDay] = useState(todayBerlin)
+  const [day, setDay] = useState(() => step?.day ?? todayBerlin())
   const [showNotes, setShowNotes] = useState(false)
   const [notes, setNotes] = useState("")
   const [saving, setSaving] = useState(false)
@@ -76,23 +83,35 @@ function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess 
         return
       }
       if (response.error) throw new Error()
-      toast.success(t("Reading saved"))
-      onOpenChange(false)
+      if (!step) {
+        toast.success(t("Reading saved"))
+        onOpenChange(false)
+      }
       onSuccess()
     } catch {
       toast.error(de ? "Speichern fehlgeschlagen. Bitte erneut versuchen." : "Could not save. Please retry.")
     } finally { setSaving(false) }
   }
 
+  const last = step && step.index === step.total
+  const saveLabel = !step ? t("Save reading") : last
+    ? (de ? "Speichern & fertig" : "Save & finish")
+    : (de ? "Speichern & weiter" : "Save & next")
+
   return <Dialog open onOpenChange={open => { if (!saving) onOpenChange(open) }}>
-    <DialogContent className="reading-dialog">
+    <DialogContent className={step ? "reading-dialog round-step" : "reading-dialog"}>
       <form className="grid min-w-0 gap-4" onSubmit={submit}>
         <DialogHeader>
-          <DialogTitle>{t("Add reading")}</DialogTitle>
-          <DialogDescription>{consumerName || t("Add a meter reading for this consumer.")}</DialogDescription>
+          <DialogTitle>{step ? consumerName : t("Add reading")}</DialogTitle>
+          <DialogDescription>{step
+            ? (de ? `Ableserunde · ${step.index} von ${step.total}` : `Reading round · ${step.index} of ${step.total}`)
+            : consumerName || t("Add a meter reading for this consumer.")}</DialogDescription>
+          {step && <progress aria-label={de ? "Fortschritt" : "Progress"} max={step.total} value={step.index}
+            className="h-1 w-full overflow-hidden rounded-full accent-primary" />}
         </DialogHeader>
         <div className="reading-fields grid min-w-0 grid-cols-1 gap-4">
           <div className="grid gap-2">
+            {step && <p className="text-sm text-muted-foreground">{formatDate(day)}{step.location && " · " + step.location}</p>}
             <Label htmlFor="reading-value">{de ? "Zählerstand" : "Meter reading"} ({unit})</Label>
             <Input id="reading-value" type="text" inputMode="decimal" autoComplete="off"
               className="h-12 text-lg font-semibold tabular-nums md:text-lg"
@@ -135,9 +154,9 @@ function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess 
             </div>}
           </div>
           <div className="grid min-w-0 grid-cols-1 gap-2">
-            <Label htmlFor="reading-date">{t("Reading date")}</Label>
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-              <div className="relative min-w-0">
+            {!step && <Label htmlFor="reading-date">{t("Reading date")}</Label>}
+            <div className={step ? "grid" : "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"}>
+              {!step && <div className="relative min-w-0">
                 <CalendarDays aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground max-[360px]:hidden" />
                 <Input id="reading-date" type="date" disabled={saving} required max={today} value={day}
                   className="pl-9 max-[360px]:pl-2"
@@ -145,7 +164,7 @@ function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess 
                     if (day === event.target.value) return
                     setDay(event.target.value); setBounds(undefined); setConfirmed(false)
                   }} />
-              </div>
+              </div>}
               <Button type="button" variant="outline" aria-expanded={showNotes} aria-controls="reading-notes"
                 className="px-3" onClick={() => setShowNotes(!showNotes)}>
                 <NotebookPen aria-hidden />{de ? "Notizen" : "Notes"}{notes && !showNotes && " •"}
@@ -156,8 +175,12 @@ function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess 
               onChange={event => setNotes(event.target.value)} rows={2} maxLength={10000} disabled={saving} />}
           </div>
         </div>
-        <DialogFooter>
-          <Button type="submit" className="w-full" disabled={!ready}>{saving ? t("Saving...") : t("Save reading")}</Button>
+        <DialogFooter className={step ? "grid grid-cols-[auto_minmax(0,1fr)]" : undefined}>
+          {step && <Button type="button" disabled={saving} variant="ghost" className="px-2"
+            onClick={() => step.skip(!!bounds?.same)}>
+            {bounds?.same ? (de ? "Weiter" : "Next") : (de ? "Überspringen" : "Skip")}
+          </Button>}
+          <Button type="submit" className="w-full whitespace-normal px-2" disabled={!ready}>{saving ? t("Saving...") : saveLabel}</Button>
         </DialogFooter>
       </form>
     </DialogContent>

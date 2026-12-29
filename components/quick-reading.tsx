@@ -6,13 +6,18 @@ import type { Consumer } from "@/lib/types"
 import { useI18n } from "@/lib/i18n"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { ReadingRound } from "./reading-round"
 import { ReadingFormDialog } from "@/components/reading-form-dialog"
 
 export function QuickReading({ consumers, onSuccess }: { consumers: Consumer[]; onSuccess: () => void }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
+  const [round, setRound] = useState<Consumer[] | null>(null)
   const [selected, setSelected] = useState<Consumer | null>(null)
   if (!consumers.length) return null
   return <>
+    <Button className="hidden lg:inline-flex" variant="outline" onClick={() => setRound(consumers)}>
+      {language === "de" ? "Ableserunde" : "Reading round"}
+    </Button>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button className="hidden lg:inline-flex"><Plus />{t("Add reading")}</Button>
@@ -24,6 +29,7 @@ export function QuickReading({ consumers, onSuccess }: { consumers: Consumer[]; 
         </DropdownMenuItem>)}
       </DropdownMenuContent>
     </DropdownMenu>
+    {round && <ReadingRound meters={round} onClose={changed => { setRound(null); if (changed) onSuccess() }} />}
     {selected && <ReadingFormDialog open onOpenChange={open=>{if (!open) setSelected(null)}}
       consumerId={selected.id} consumerName={selected.name} unit={selected.unit} onSuccess={onSuccess} />}
   </>
