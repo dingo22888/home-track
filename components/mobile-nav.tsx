@@ -52,7 +52,7 @@ export function MobileNav() {
       </button>
       {link("/readings", de ? "Verlauf" : "Readings", ClipboardList)}
       <button type="button" aria-haspopup="dialog"
-        className={["/settings", "/households"].includes(path) ? "text-primary" : ""}
+        className={["/admin", "/settings", "/households"].includes(path) ? "text-primary" : ""}
         onClick={() => setOpenMobile(true)}><Menu aria-hidden />{de ? "Mehr" : "More"}</button>
     </nav>
     <Dialog open={open} onOpenChange={setOpen}>

@@ -58,7 +58,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
 
   // Auto-select first household if none selected
   useEffect(() => {
-    if (!loading && memberships.length > 0 && !activeHouseholdId) {
+    if (!loading && memberships.length > 0 && !memberships.some(m => m.household_id === activeHouseholdId)) {
       const firstId = memberships[0].household_id
       setActiveHouseholdIdState(firstId)
       localStorage.setItem(ACTIVE_HOUSEHOLD_KEY, firstId)

@@ -1,7 +1,6 @@
 "use client"
 
 import { syncProfile } from "@/lib/actions"
-import { Invitations } from "@/components/invitations"
 import { McpSettings } from "@/components/mcp-settings"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
@@ -144,7 +143,6 @@ export default function SettingsPage() {
       </Card>
 
       <McpSettings />
-      <Invitations />
       <Card>
         <CardHeader>
           <CardTitle>{t("Account")}</CardTitle>

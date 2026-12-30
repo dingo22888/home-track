@@ -156,7 +156,7 @@ export async function serve(request:Request, conn:Database) {
     JOIN hometrack.profiles p ON p.id=g.user_id JOIN neon_auth."user" u ON u.id=p.id
     WHERE g.access_hash=${digest(token)} AND g.resource=${resource} AND g.client_id=${clientId}
       AND g.access_until>now() AND g.expires_at>now() AND u."emailVerified"
-      AND NOT coalesce(u.banned,false) AND lower(p.email)=lower(u.email)`) : []
+      AND p.disabled_at IS NULL AND g.created_at > coalesce(p.sessions_after, '-infinity') AND NOT coalesce(u.banned,false) AND lower(p.email)=lower(u.email)`) : []
   if (!grant) return new Response(null,{status:401,headers:{
     "WWW-Authenticate":`Bearer resource_metadata="${metadataUrl}", scope="${scopeFor(true)}"`,
     "Cache-Control":"no-store",

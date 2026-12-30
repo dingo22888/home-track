@@ -8,7 +8,7 @@ import { QuickReading } from "@/components/quick-reading"
 import { DashboardCards } from "@/components/dashboard-cards"
 import { LatestReadingsTable } from "@/components/latest-readings-table"
 import { ConsumptionChart, getConsumptionPoints } from "@/components/consumption-chart"
-import { EmptyHouseholdState } from "@/components/empty-household-state"
+import { Setup } from "@/components/setup"
 import type { Consumer, Reading } from "@/lib/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useI18n } from "@/lib/i18n"
@@ -32,12 +32,14 @@ export default function DashboardPage() {
       return
     }
 
+    let cancelled = false
     async function fetchData() {
       setLoading(true)
 
       // Fetch consumers for active household
       const consumersData = await api.consumers(activeHousehold!.id, true)
 
+      if (cancelled) return
       setConsumers(consumersData || [])
       const readingsById: Record<string, Reading[]> = {}
 
@@ -45,6 +47,7 @@ export default function DashboardPage() {
         const consumerIds = consumersData.map((c) => c.id)
         const readingsData = await api.readings(consumerIds)
 
+        if (cancelled) return
         for (const reading of readingsData || []) {
           const list = readingsById[reading.consumer_id] || []
           list.push(reading as Reading)
@@ -69,6 +72,7 @@ export default function DashboardPage() {
     }
 
     fetchData()
+    return () => { cancelled = true }
   }, [activeHousehold, revision, readingRevision])
 
   if (householdLoading || loading) {
@@ -86,7 +90,7 @@ export default function DashboardPage() {
   }
 
   if (!activeHousehold) {
-    return <EmptyHouseholdState />
+    return <Setup meters={[]} onSuccess={() => setRevision(n => n+1)} />
   }
 
   return (
@@ -96,6 +100,8 @@ export default function DashboardPage() {
         description={activeHousehold.name}
         actions={<QuickReading consumers={consumers} onSuccess={() => setRevision(n => n+1)} />}
       />
+      {!latestReadings.length && <Setup key={activeHousehold.id} meters={consumers} onSuccess={()=>setRevision(n=>n+1)} />}
+      {latestReadings.length > 0 && <>
       <DashboardCards
         consumerCount={consumers.length}
         readingCount={latestReadings.length}
@@ -121,6 +127,7 @@ export default function DashboardPage() {
         </section>
       )}
       <LatestReadingsTable readings={latestReadings} />
+      </>}
     </div>
   )
 }

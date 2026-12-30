@@ -8,7 +8,7 @@ import {
   Home,
   Gauge,
   ClipboardList,
-  Settings,
+  Settings, ShieldCheck,
 } from "lucide-react"
 import {
   Sidebar,
@@ -35,10 +35,10 @@ const navItems = [
   { title: "Settings", href: "/settings", icon: Settings },
 ]
 
-export function AppSidebar() {
+export function AppSidebar({admin}: {admin:boolean}) {
   const { setOpenMobile } = useSidebar()
   const pathname = usePathname()
-  const { t } = useI18n()
+  const { t,language } = useI18n()
 
   return (
     <Sidebar>
@@ -61,7 +61,7 @@ export function AppSidebar() {
           <SidebarGroupLabel>{t("Navigation")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navItems.map((item) => (
+              {[...navItems, ...(admin ? [{title:language==="de"?"Systemverwaltung":"Administration",href:"/admin",icon:ShieldCheck}] : [])].map((item) => (
                 <SidebarMenuItem key={item.href}>
                   <SidebarMenuButton className="h-10 gap-3 px-3"
                     asChild

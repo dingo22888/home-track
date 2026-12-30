@@ -50,7 +50,7 @@ export default function InvitePage() {
               return
             }
             history.replaceState(null,"","/invite")
-            location.replace("/households")
+            location.replace("/dashboard")
           } catch {setError(true)} finally {setBusy(false)}
         }}>
           <label className="grid gap-2 text-sm font-medium">E-Mail<Input name="email" type="email" required readOnly={!!sent} autoComplete="email" /></label>
