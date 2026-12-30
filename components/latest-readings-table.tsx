@@ -15,7 +15,7 @@ interface LatestReadingsTableProps {
 }
 
 export function LatestReadingsTable({ readings }: LatestReadingsTableProps) {
-  const { t, formatDate, formatNumber } = useI18n()
+  const { t, formatDate, formatNumber, language } = useI18n()
   const columns: ColumnDef<ReadingWithConsumer>[] = [
     {
       accessorKey: "consumer.name",
@@ -46,7 +46,7 @@ export function LatestReadingsTable({ readings }: LatestReadingsTableProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("Latest Readings")}</CardTitle>
+        <CardTitle>{language==="de"?"Letzte Ablesungen im Zeitraum":"Recent readings in period"}</CardTitle>
       </CardHeader>
       <CardContent>
         {readings.length === 0 ? (
@@ -55,7 +55,7 @@ export function LatestReadingsTable({ readings }: LatestReadingsTableProps) {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <DataTable data={readings} columns={columns} label={t("Latest Readings")} newest />
+            <DataTable data={readings} columns={columns} label={language==="de"?"Letzte Ablesungen im Zeitraum":"Recent readings in period"} newest />
           </div>
         )}
       </CardContent>
