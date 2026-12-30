@@ -6,128 +6,54 @@ import * as api from "@/lib/actions"
 import { PageHeader } from "@/components/page-header"
 import { QuickReading } from "@/components/quick-reading"
 import { DashboardCards } from "@/components/dashboard-cards"
-import { LatestReadingsTable } from "@/components/latest-readings-table"
-import { ConsumptionChart, getConsumptionPoints } from "@/components/consumption-chart"
 import { Setup } from "@/components/setup"
 import type { Consumer, Reading } from "@/lib/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useI18n } from "@/lib/i18n"
+import { Button } from "@/components/ui/button"
+
+type Snapshot = {id:string, meters:Consumer[], history:Record<string,Reading[]>}
 
 export default function DashboardPage() {
-  const { t } = useI18n()
-  const { readingRevision, activeHousehold, loading: householdLoading } = useHousehold()
-  const [consumers, setConsumers] = useState<Consumer[]>([])
-  const [latestReadings, setLatestReadings] = useState<
-    (Reading & { consumer: Consumer })[]
-  >([])
-  const [readingsByConsumer, setReadingsByConsumer] = useState<Record<string, Reading[]>>({})
-  const [revision, setRevision] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const { t,language } = useI18n()
+  const { readingRevision, activeHousehold, memberships, loading, readingSaved } = useHousehold()
+  const [data,setData] = useState<Snapshot|null>(null)
+  const [failed,setFailed] = useState(false)
+  const id = activeHousehold?.id
+  const membership = memberships.find(m=>m.household_id===id)
 
-  useEffect(() => {
-    if (!activeHousehold) {
-      setConsumers([])
-      setLatestReadings([])
-      setLoading(false)
-      return
-    }
-
-    let cancelled = false
-    async function fetchData() {
-      setLoading(true)
-
-      // Fetch consumers for active household
-      const consumersData = await api.consumers(activeHousehold!.id, true)
-
+  useEffect(()=>{
+    if (!id) {setData(null);return}
+    let cancelled=false
+    setFailed(false)
+    async function load(household:string) {
+      const meters=await api.consumers(household,true)
       if (cancelled) return
-      setConsumers(consumersData || [])
-      const readingsById: Record<string, Reading[]> = {}
-
-      if (consumersData && consumersData.length > 0) {
-        const consumerIds = consumersData.map((c) => c.id)
-        const readingsData = await api.readings(consumerIds)
-
-        if (cancelled) return
-        for (const reading of readingsData || []) {
-          const list = readingsById[reading.consumer_id] || []
-          list.push(reading as Reading)
-          readingsById[reading.consumer_id] = list
-        }
-        setReadingsByConsumer(readingsById)
-
-        // Get latest reading per consumer (client-side dedup)
-        const latestMap = new Map<string, Reading & { consumer: Consumer }>()
-        for (const r of readingsData || []) {
-          if (!latestMap.has(r.consumer_id)) {
-            latestMap.set(r.consumer_id, r as Reading & { consumer: Consumer })
-          }
-        }
-        setLatestReadings(Array.from(latestMap.values()))
-      } else {
-        setLatestReadings([])
-        setReadingsByConsumer({})
-      }
-
-      setLoading(false)
+      const rows=meters.length?await api.readings(meters.map(m=>m.id)):[]
+      if (cancelled) return
+      const history:Record<string,Reading[]>={}
+      for (const row of rows) (history[row.consumer_id]??=[]).push(row)
+      setData({id:household,meters,history})
     }
+    load(id).catch(()=>{if (!cancelled) setFailed(true)})
+    return ()=>{cancelled=true}
+  },[id,readingRevision])
 
-    fetchData()
-    return () => { cancelled = true }
-  }, [activeHousehold, revision, readingRevision])
-
-  if (householdLoading || loading) {
-    return (
-      <div className="flex flex-col gap-6">
-        <Skeleton className="h-8 w-48" />
-        <div className="grid gap-4 md:grid-cols-3">
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-          <Skeleton className="h-28" />
-        </div>
-        <Skeleton className="h-64" />
-      </div>
-    )
-  }
-
-  if (!activeHousehold) {
-    return <Setup meters={[]} onSuccess={() => setRevision(n => n+1)} />
-  }
-
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t("Dashboard")}
-        description={activeHousehold.name}
-        actions={<QuickReading consumers={consumers} onSuccess={() => setRevision(n => n+1)} />}
-      />
-      {!latestReadings.length && <Setup key={activeHousehold.id} meters={consumers} onSuccess={()=>setRevision(n=>n+1)} />}
-      {latestReadings.length > 0 && <>
-      <DashboardCards
-        consumerCount={consumers.length}
-        readingCount={latestReadings.length}
-      />
-      {consumers.length > 0 && (
-        <section className="flex flex-col gap-4" aria-labelledby="consumption-overview">
-          <div>
-            <h2 id="consumption-overview" className="text-lg font-semibold">{t("Consumption overview")}</h2>
-            <p className="text-sm text-muted-foreground">{t("Recent usage for each consumer.")}</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">
-            {consumers.map((consumer) => (
-              <ConsumptionChart
-                key={consumer.id}
-                title={consumer.name}
-                href={`/consumers/${consumer.id}`}
-                unit={consumer.unit}
-                compact
-                data={getConsumptionPoints(readingsByConsumer[consumer.id] || [], "month")}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-      <LatestReadingsTable readings={latestReadings} />
-      </>}
+  if (failed && id) return <Button variant="outline" onClick={readingSaved}>{language==="de"?"Laden fehlgeschlagen · Erneut versuchen":"Load failed · Retry"}</Button>
+  if (loading || (id && data?.id!==id) || (!id && memberships.length)) {
+    return <div className="grid gap-5" aria-busy="true">
+      <Skeleton className="h-10 w-48"/>
+      <Skeleton className="h-32"/>
+      <Skeleton className="h-64"/>
     </div>
-  )
+  }
+  if (!activeHousehold || !data || !membership) return <Setup meters={[]} onSuccess={readingSaved}/>
+  return <div className="flex min-w-0 flex-col gap-5">
+    <PageHeader title={t("Dashboard")} description={activeHousehold.name}
+      actions={<QuickReading consumers={data.meters} onSuccess={readingSaved}/>}/>
+    {Object.keys(data.history).length
+      ? <DashboardCards key={membership.id} storageKey={"hometrack-dashboard-"+membership.id}
+          meters={data.meters} history={data.history} onSuccess={readingSaved}/>
+      : <Setup key={id} meters={data.meters} onSuccess={readingSaved}/>}
+  </div>
 }

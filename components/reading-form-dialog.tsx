@@ -16,6 +16,7 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   consumerName?: string
+  initialDay?: string
   consumerId: string
   unit: string
   step?: {
@@ -32,11 +33,11 @@ export function ReadingFormDialog(props: Props) {
   return props.open ? <ReadingEntry key={props.consumerId} {...props} /> : null
 }
 
-function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess, step }: Props) {
+function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess, step, initialDay }: Props) {
   const { t, language, formatNumber, formatDate } = useI18n()
   const de = language === "de"
   const [text, setText] = useState("")
-  const [day, setDay] = useState(() => step?.day ?? todayBerlin())
+  const [day, setDay] = useState(() => step?.day ?? initialDay ?? todayBerlin())
   const [showNotes, setShowNotes] = useState(false)
   const [notes, setNotes] = useState("")
   const [saving, setSaving] = useState(false)
@@ -119,7 +120,7 @@ function ReadingEntry({ onOpenChange, consumerName, consumerId, unit, onSuccess,
               value={text} onChange={event => { setText(event.target.value); setConfirmed(false) }}
               aria-describedby="reading-info" aria-invalid={!!text && value === null} />
             <div id="reading-info" aria-live="polite" className="grid gap-1 rounded-lg bg-muted/60 p-3 text-sm tabular-nums">
-              {!valid ? <p className="text-destructive">{de ? "Wähle ein gültiges Datum bis heute." : "Choose a valid date up to today."}</p>
+              {!day ? <p>{de ? "Wähle das Datum der Ablesung." : "Choose the reading date."}</p> : !valid ? <p className="text-destructive">{de ? "Wähle ein gültiges Datum bis heute." : "Choose a valid date up to today."}</p>
                 : bounds === undefined ? <p>{de ? "Lade Zählerstände …" : "Loading readings …"}</p>
                 : bounds === null ? <Button type="button" variant="outline" onClick={() => { setBounds(undefined); setRetry(n => n+1) }}>
                   {de ? "Erneut laden" : "Retry loading"}
