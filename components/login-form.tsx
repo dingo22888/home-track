@@ -12,7 +12,7 @@ import { useI18n } from "@/lib/i18n"
 
 type Mode = "password" | "code" | "reset"
 
-export default function LoginForm({ home = false, resume = false }: { home?: boolean; resume?: boolean }) {
+export default function LoginForm({ home = false, resume = false, accessRequired = false }: { home?: boolean; resume?: boolean; accessRequired?: boolean }) {
   const { t,language } = useI18n()
   const de = language === "de"
   const [mode,setMode] = useState<Mode>("code")
@@ -64,6 +64,7 @@ export default function LoginForm({ home = false, resume = false }: { home?: boo
     <Card className="w-full max-w-sm">
       <CardHeader className="text-center">
         <h1><Brand /></h1>
+        {accessRequired && !sent && <p className="text-sm">{de?"Bitte melde dich mit einem aktiven HomeTrack-Konto an. Falls der Zugang gesperrt bleibt, wende dich an den Administrator.":"Sign in with an active HomeTrack account. If access remains blocked, contact your administrator."}</p>}
         {home && !sent && mode === "code" && <p className="text-pretty font-medium">
           {de ? "Zählerstände erfassen und den Verbrauch von Strom, Gas und Wasser vergleichen." : "Record meter readings and compare electricity, gas and water usage."}
         </p>}

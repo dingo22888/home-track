@@ -24,6 +24,8 @@ async function run(){
  await pg.exec(`BEGIN;CREATE SCHEMA neon_auth;CREATE TABLE neon_auth."user"(id uuid PRIMARY KEY,email text,"emailVerified" boolean,banned boolean);
  ${readFileSync("db/schema.sql","utf8")}
  ${readFileSync("db/mcp.sql","utf8")}
+ ${readFileSync("db/invitations.sql","utf8")}
+ ${readFileSync("db/admin.sql","utf8")}
  INSERT INTO neon_auth."user" VALUES ('${id}','demo@example.invalid',true,false);
  INSERT INTO profiles(id,email) VALUES ('${id}','demo@example.invalid');
  INSERT INTO households(id,name) VALUES ('${hid}','Private'),('${other}','Other');
