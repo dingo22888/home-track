@@ -15,7 +15,7 @@ import { LatestReadingsTable } from "./latest-readings-table"
 
 function Sparkline({values,label}:{values:(number|null)[],label:string}) {
   const max=Math.max(0,...values.map(x=>x??0))||1
-  const x=(i:number)=>4+132*i/Math.max(values.length-1,1)
+  const x=(i:number)=>values.length===1?70:4+132*i/Math.max(values.length-1,1)
   const y=(value:number)=>43-37*value/max
   return <svg viewBox="0 0 140 48" className="h-12 w-28 shrink-0 text-primary" role="img" aria-label={label}>
     <title>{label}</title>
@@ -181,7 +181,7 @@ export function DashboardCards({meters,history,storageKey,onSuccess}:{
       </details>
       {!!recent.length && <LatestReadingsTable readings={recent}/>}
       <details onToggle={e=>setCharts(e.currentTarget.open)}>
-        <summary className="cursor-pointer py-3 font-medium">{de?"Monatsdiagramme · Gesamter Verlauf":"Monthly charts · Full history"}</summary>
+        <summary className="cursor-pointer py-3 font-medium">{de?"Verbrauchsdiagramme · Gesamter Verlauf":"Consumption charts · Full history"}</summary>
         {charts && <div className="grid grid-cols-1 gap-4 md:grid-cols-2">{visible.map(m=>
           <ConsumptionChart key={m.id} title={m.name} href={"/consumers/"+m.id} unit={m.unit} compact readings={history[m.id]||[]}/>)}</div>}
       </details>

@@ -3,9 +3,9 @@ import { validDay, type Point } from "./reading-check.ts"
 export type Period = "month" | "quarter" | "year" | "custom"
 export type Range = { from:string; to:string }
 const day = 86400000
-const diff = (from:string,to:string) => (Date.parse(to)-Date.parse(from))/day
+export const diff = (from:string,to:string) => (Date.parse(to)-Date.parse(from))/day
 const iso = (ms:number) => new Date(ms).toISOString().slice(0,10)
-const shift = (date:string,n:number) => iso(Date.parse(date)+n*day)
+export const shift = (date:string,n:number) => iso(Date.parse(date)+n*day)
 
 function months(date:string,n:number,end=false) {
   const d = new Date(date)
