@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState, useCallback, useMemo } from "react"
 import { useParams } from "next/navigation"
 import Link from "next/link"
 import * as api from "@/lib/actions"
@@ -14,6 +14,8 @@ import { DataTable } from "@/components/data-table"
 import type { ColumnDef } from "@tanstack/react-table"
 import { Plus, ArrowLeft } from "lucide-react"
 import type { Consumer, Reading } from "@/lib/types"
+import { history } from "@/lib/analytics"
+import { diff } from "@/lib/dashboard"
 import { ConsumptionChart } from "@/components/consumption-chart"
 import { useHousehold } from "@/lib/household-context"
 import { useI18n } from "@/lib/i18n"
@@ -45,6 +47,9 @@ export default function ConsumerDetailPage() {
     fetchData()
   }, [fetchData, readingRevision])
 
+  const deltas = useMemo(()=>new Map(history(readings).map(i=>[
+    i.end, i.rate===null?null:i.rate*diff(i.start,i.end)
+  ])),[readings])
   const columns: ColumnDef<Reading>[] = [
     {
       accessorKey: "reading_date",
@@ -62,21 +67,12 @@ export default function ConsumerDetailPage() {
     },
     {
       id: "consumption",
-      accessorFn: (r, i) => readings[i+1] ? r.value - readings[i+1].value : undefined,
+      accessorFn: r => deltas.get(r.reading_date) ?? undefined,
       header: t("Consumption"),
-      cell: ({ row }) => {
-        const idx = row.index
-        if (idx < readings.length - 1) {
-          const prev = readings[idx + 1]
-          const delta = row.original.value - prev.value
-          return (
-            <span className={`font-mono ${delta < 0 ? "text-destructive" : ""}`}>
-              {delta >= 0 ? "+" : ""}
-              {formatNumber(delta, 6)} {consumer?.unit}
-            </span>
-          )
-        }
-        return <span className="text-muted-foreground">-</span>
+      cell: ({row}) => {
+        const value = deltas.get(row.original.reading_date)
+        return value==null ? <span className="text-muted-foreground">–</span> :
+          <span className="font-mono">+{formatNumber(value,6)} {consumer?.unit}</span>
       },
     },
     {

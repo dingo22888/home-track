@@ -15,6 +15,7 @@ export type Language = "de" | "en"
 const STORAGE_KEY = "hometrack-language"
 
 const de: Record<string, string> = {
+  Analytics: "Auswertungen",
   User: "Benutzer",
   Settings: "Einstellungen",
   "Sign out": "Abmelden",

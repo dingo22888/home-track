@@ -8,7 +8,7 @@ import {
   Home,
   Gauge,
   ClipboardList,
-  Settings, ShieldCheck,
+  Settings, ShieldCheck, ChartNoAxesCombined,
 } from "lucide-react"
 import {
   Sidebar,
@@ -29,6 +29,7 @@ import { useI18n } from "@/lib/i18n"
 
 const navItems = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { title: "Analytics", href: "/analytics", icon: ChartNoAxesCombined },
   { title: "Households", href: "/households", icon: Home },
   { title: "Consumers", href: "/consumers", icon: Gauge },
   { title: "Readings", href: "/readings", icon: ClipboardList },
