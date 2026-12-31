@@ -89,8 +89,8 @@ export function AnalyticsSummary({data,unit,today,year}:{
         <p className="text-sm">{de?"Prognose für 30 Tage ab letzter Ablesung":"30-day projection from last reading"}</p>
         {result.forecast!==null && <strong className="text-xl text-primary">≈ {num(result.forecast,2)} {unit}</strong>}
         <p className="text-xs leading-relaxed text-muted-foreground">{result.forecast===null?
-          (de?"Erfordert 30 abgedeckte Tage, zwei Messintervalle und eine Ablesung in den letzten sieben Tagen.":"Requires 30 covered days, two intervals and a reading within seven days."):
-          (de?"Lineare Hochrechnung aus den letzten 30 erfassten Tagen. Saison und Wetter bleiben unberücksichtigt.":"Linear projection of the last 30 days, without seasonal or weather adjustments.")}</p>
+          (de?"Erfordert 30 oder 90 abgedeckte Tage, zwei Messintervalle und eine Ablesung in den letzten sieben Tagen.":"Requires 30 or 90 covered days, two intervals and a reading within seven days."):
+          (de?"Lineare Hochrechnung aus den letzten "+result.basis+" erfassten Tagen. Saison und Wetter bleiben unberücksichtigt.":"Linear projection of the last "+result.basis+" days, without seasonal or weather adjustments.")}</p>
       </Card>}
     </div>
   </>

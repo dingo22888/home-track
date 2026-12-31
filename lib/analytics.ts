@@ -80,10 +80,11 @@ export function outlook(data:History,today:string) {
   const last=data.at(-1)?.end
   if (!last || last>today) return null
   const windows=[7,30,90].map(days=>({days,sample:rolling(data,last,days)}))
-  const recent=windows[1].sample
-  // Only project from a covered month with a recent endpoint and at least two observations of change.
-  const eligible=diff(last,today)<=7 && recent && data.filter(i=>i.rate!==null && i.end>shift(last,-30)).length>=2
-  return {last,windows,forecast:eligible?recent.total:null}
+  // Prefer a complete month. Sparse monthly readings may need the longer window.
+  const basis=diff(last,today)<=7 ? windows.find(({days,sample})=>
+    days>=30 && sample && data.filter(i=>i.rate!==null && i.end>shift(last,-days)).length>=2
+  ) : undefined
+  return {last,windows,basis:basis?.days,forecast:basis?.sample?.average!=null?basis.sample.average*30:null}
 }
 
 export function extremes(rows:ReturnType<typeof points>) {
